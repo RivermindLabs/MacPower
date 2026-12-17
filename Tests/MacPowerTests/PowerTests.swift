@@ -154,3 +154,38 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     let sample = Sample(time: Date(), input: assist.inputWatts, battery: assist.batteryWatts)
     #expect(sample.charging == nil && sample.discharging == -11)
 }
+
+@Test func stackedPowerPreservesEachReading() throws {
+    let time = Date()
+    let data = [
+        Sample(time: time, input: 62, load: 20, battery: 40),
+        Sample(time: time.addingTimeInterval(2), input: 62, load: 35, battery: 25)
+    ][...]
+    let charge = try #require(TrendStyle.charging.runs(in: data, key: \.charging).first)
+    #expect(charge.map(\.edge) == [60, 60])
+    #expect(charge.map(\.base) == [20, 35])
+    #expect(data.map(\.charging) == [40, 25])
+    let input = try #require(TrendStyle.input.runs(in: data, key: \.input).first)
+    #expect(input.map(\.edge) == [62, 62])
+    #expect(input.allSatisfy { $0.base == nil })
+}
+
+@Test func areasBreakAtDirectionChangesMissingLoadAndSleep() {
+    let time = Date()
+    let data = [
+        Sample(time: time, load: 20, battery: -21),
+        Sample(time: time.addingTimeInterval(2), input: 60, load: 20, battery: 38),
+        Sample(time: time.addingTimeInterval(4), input: 60, battery: 30),
+        Sample(time: time.addingTimeInterval(6), input: 60, load: 25, battery: 33),
+        Sample(time: time.addingTimeInterval(18), input: 60, load: 30, battery: 28),
+        Sample(time: time.addingTimeInterval(20), input: 20, load: 30, battery: -11)
+    ][...]
+    let charge = TrendStyle.charging.runs(in: data, key: \.charging)
+    #expect(charge.map(\.count) == [1, 1, 1])
+    #expect(charge.first?.first?.time == time.addingTimeInterval(2))
+    let discharge = TrendStyle.area.runs(in: data, key: \.discharging)
+    #expect(discharge.map(\.count) == [1, 1])
+    #expect(discharge.last?.last?.edge == -11)
+    #expect(discharge.last?.last?.base == 0)
+    #expect(TrendStyle.input.runs(in: data, key: \.input).map(\.count) == [3, 2])
+}

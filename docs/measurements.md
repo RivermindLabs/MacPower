@@ -18,6 +18,8 @@ Mac Power samples the Mac every two seconds. It reads AppleSMC and AppleSmartBat
 
 Since 1.6.1, each sample determines its own battery trace. Charging above 0.05 W is teal and discharging below −0.05 W is orange. Idle or missing samples break both traces. Positive current after a disconnect is discarded until the readings agree. The chart reserves the full selected time window even when recording has just started.
 
+In 1.7 the [power chart](../Sources/MacPower/Trends.swift) stacks charging power above system load. For example, a 20 W load and 40 W of charging place the top edge at 60 W. The hover label still reads 40 W for charging. A 62 W charger input appears independently as a dashed line at 62 W. If load is unavailable, the [stack](../Sources/MacPower/TrendSeries.swift) leaves a gap. Discharge extends downward from zero, including when a connected adapter needs help powering the Mac.
+
 The [flow diagram](../Sources/MacPower/PowerDiagram.swift) compares the two output branches during charging and the two input branches when the adapter and battery both power the Mac. Each arrow has a minimum visible width. The chip estimate includes RAM. The backlight estimate covers only the built-in display backlight. Samples can arrive at different times.
 
 ## Temperature

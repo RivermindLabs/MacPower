@@ -13,24 +13,28 @@ struct Trends: View {
     @Environment(\.colorScheme) private var scheme
     @State private var cursor: Double?
 
-    private struct Line {
+    private struct Series {
         let name: String
         let color: Color
         let key: KeyPath<Sample, Double?>
+        var style: TrendStyle = .line
+        var runs: [[TrendPoint]] = []
     }
 
-    private var lines: [Line] {
+    private var layers: [Series] {
         let colors = PowerColors(scheme: scheme)
         return switch kind {
         case .power: [
-            Line(name: "Vào", color: .secondary, key: \.input),
-            Line(name: "Máy", color: colors.load, key: \.load),
-            Line(name: "Nạp", color: colors.battery(.charging), key: \.charging),
-            Line(name: "Xả", color: colors.battery(.discharging), key: \.discharging)
+            Series(name: "Máy", color: colors.load, key: \.load, style: .area),
+            Series(name: "Nạp", color: colors.battery(.charging), key: \.charging, style: .charging),
+            Series(name: "Xả", color: colors.battery(.discharging), key: \.discharging, style: .area),
+            Series(name: "Vào", color: .primary, key: \.input, style: .input)
         ]
-        case .heat: [Line(name: "CPU TB", color: .orange, key: \.cpu),
-                     Line(name: "GPU", color: .purple, key: \.gpu)]
-        case .ram: [Line(name: "RAM", color: .blue, key: \.used)]
+        case .heat: [
+            Series(name: "CPU TB", color: .orange, key: \.cpu),
+            Series(name: "GPU", color: .purple, key: \.gpu)
+        ]
+        case .ram: [Series(name: "RAM", color: .blue, key: \.used)]
         }
     }
 
@@ -53,8 +57,10 @@ struct Trends: View {
 
     var body: some View {
         let data = history.recent(minutes)
-        let series = lines.filter { line in
-            kind != .power || data.contains { $0[keyPath: line.key] != nil }
+        let series = layers.compactMap { layer -> Series? in
+            var trace = layer
+            trace.runs = layer.style.runs(in: data, key: layer.key)
+            return kind == .power && trace.runs.isEmpty ? nil : trace
         }
         let end = data.last?.time ?? Date()
         // Keep short charging sessions in proportion even with a partial history.
@@ -79,14 +85,23 @@ struct Trends: View {
             }
             if data.count > 1 {
                 chart(data, series, start, span, selected)
-                    .frame(height: 64)
+                    .frame(height: kind == .power ? 92 : 64)
                 HStack(spacing: 8) {
                     Text((selected?.time ?? start).formatted(.dateTime.hour().minute().second()))
                     Spacer(minLength: 0)
                     ForEach(series, id: \.name) { line in
                         if kind != .power || selected == nil || selected?[keyPath: line.key] != nil {
                             HStack(spacing: 4) {
-                                Circle().fill(line.color).frame(width: 7, height: 7)
+                                if line.style == .input {
+                                    HStack(spacing: 2) {
+                                        Capsule().frame(width: 5, height: 2)
+                                        Capsule().frame(width: 5, height: 2)
+                                    }
+                                } else if kind == .power {
+                                    RoundedRectangle(cornerRadius: 2).fill(line.color).frame(width: 9, height: 9)
+                                } else {
+                                    Circle().fill(line.color).frame(width: 7, height: 7)
+                                }
                                 if let selected {
                                     let label = kind == .power ? line.name + " " : ""
                                     Text(label + amount(selected[keyPath: line.key], unit))
@@ -117,19 +132,19 @@ struct Trends: View {
                 }
                 Text(summary(data)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
             } else {
-                Text("Đang lấy mẫu…").foregroundStyle(.secondary).frame(height: 106)
+                Text("Đang lấy mẫu…").foregroundStyle(.secondary).frame(height: kind == .power ? 134 : 106)
             }
         }
         .font(.system(size: 12))
-        .help(kind == .power ? "Xanh ngọc trên 0 W là nạp pin. Cam dưới 0 W là xả pin. Rê chuột để xem từng thời điểm." :
+        .help(kind == .power ? "Xanh dương là máy dùng. Độ dày vùng xanh ngọc là phần nạp pin. Cam dưới 0 W là xả pin. Nét đứt là nguồn vào." :
                 "Di chuột để xem số đo tại từng thời điểm.")
     }
 
-    private func chart(_ data: ArraySlice<Sample>, _ series: [Line], _ start: Date,
+    private func chart(_ data: ArraySlice<Sample>, _ series: [Series], _ start: Date,
                        _ span: Double, _ selected: Sample?) -> some View {
-        let values = series.flatMap { line in data.compactMap { $0[keyPath: line.key] } }
-        let minimum = values.min() ?? 0
-        let maximum = values.max() ?? 1
+        let edges = series.lazy.flatMap(\.runs).flatMap { $0 }.map(\.edge)
+        let minimum = edges.min() ?? 0
+        let maximum = edges.max() ?? 1
         let step: Double = kind == .ram ? 1 : 5
         let lower = kind == .power ? min(0, floor(minimum / step) * step)
                                    : max(0, floor(minimum / step) * step - step)
@@ -156,16 +171,16 @@ struct Trends: View {
                 }
             }
             .font(.system(size: 10)).foregroundStyle(.secondary)
-            plot(data, series, start, span, selected, lower, upper)
+            plot(series, start, span, selected, data.last, lower, upper)
         }
     }
 
-    private func plot(_ data: ArraySlice<Sample>, _ series: [Line], _ start: Date,
-                      _ span: Double, _ selected: Sample?, _ lower: Double, _ upper: Double) -> some View {
+    private func plot(_ traces: [Series], _ start: Date, _ span: Double,
+                      _ selected: Sample?, _ latest: Sample?, _ lower: Double, _ upper: Double) -> some View {
         GeometryReader { geometry in
             Canvas { context, size in
-                func x(_ sample: Sample) -> CGFloat {
-                    3 + sample.time.timeIntervalSince(start) / span * max(0, size.width - 6)
+                func x(_ time: Date) -> CGFloat {
+                    3 + time.timeIntervalSince(start) / span * max(0, size.width - 6)
                 }
                 func y(_ value: Double) -> CGFloat {
                     4 + (upper - value) / (upper - lower) * (size.height - 8)
@@ -179,33 +194,41 @@ struct Trends: View {
                 for value in Set([lower, upper, (upper + lower) / 2, 0]) where value >= lower {
                     rule(CGPoint(x: 0, y: y(value)), CGPoint(x: size.width, y: y(value)), value == 0 ? 0.40 : 0.09)
                 }
-                let focus = selected ?? data.last
-                if let selected {
-                    rule(CGPoint(x: x(selected), y: 0), CGPoint(x: x(selected), y: size.height), 0.45)
-                }
-                for line in series {
-                    var path = Path()
-                    var previous: Date?
-                    for sample in data {
-                        guard let value = sample[keyPath: line.key] else { previous = nil; continue }
-                        let point = CGPoint(x: x(sample), y: y(value))
-                        if let previous, sample.time.timeIntervalSince(previous) <= 5 {
-                            path.addLine(to: point)
-                        } else {
-                            path.move(to: point)
-                            // A one-sample segment should remain visible after the next tick.
-                            if kind == .power {
-                                let dot = CGRect(x: point.x - 1, y: point.y - 1, width: 2, height: 2)
-                                context.fill(Path(ellipseIn: dot), with: .color(line.color))
-                            }
+                for series in traces {
+                    let input = series.style == .input
+                    let stroke = StrokeStyle(lineWidth: input ? 1.6 : 1.5, lineJoin: .round,
+                                             dash: input ? [5, 3] : [])
+                    for run in series.runs {
+                        guard let first = run.first else { continue }
+                        var path = Path()
+                        path.move(to: CGPoint(x: x(first.time), y: y(first.edge)))
+                        for point in run.dropFirst() {
+                            path.addLine(to: CGPoint(x: x(point.time), y: y(point.edge)))
                         }
-                        previous = sample.time
+                        if first.base != nil {
+                            var area = path
+                            for point in run.reversed() {
+                                if let base = point.base {
+                                    area.addLine(to: CGPoint(x: x(point.time), y: y(base)))
+                                }
+                            }
+                            area.closeSubpath()
+                            context.fill(area, with: .color(series.color.opacity(scheme == .dark ? 0.47 : 0.30)))
+                        }
+                        context.stroke(path, with: .color(series.color), style: stroke)
+                        if run.count == 1 {
+                            let dot = CGRect(x: x(first.time) - 1.5, y: y(first.edge) - 1.5, width: 3, height: 3)
+                            context.fill(Path(ellipseIn: dot), with: .color(series.color))
+                        }
                     }
-                    context.stroke(path, with: .color(line.color), style: StrokeStyle(lineWidth: 1.8, lineJoin: .round))
-                    if let focus, let value = focus[keyPath: line.key] {
-                        let dot = CGRect(x: x(focus) - 3, y: y(value) - 3, width: 6, height: 6)
-                        context.fill(Path(ellipseIn: dot), with: .color(line.color))
+                    if kind != .power, let focus = selected ?? latest, let value = focus[keyPath: series.key] {
+                        let dot = CGRect(x: x(focus.time) - 3, y: y(value) - 3, width: 6, height: 6)
+                        context.fill(Path(ellipseIn: dot), with: .color(series.color))
                     }
+                }
+                if let selected {
+                    let position = x(selected.time)
+                    rule(CGPoint(x: position, y: 0), CGPoint(x: position, y: size.height), 0.8)
                 }
             }
             .contentShape(Rectangle())
