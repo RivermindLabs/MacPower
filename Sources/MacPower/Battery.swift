@@ -121,12 +121,12 @@ struct Battery {
     var flow: Flow { Flow(watts: batteryWatts) }
 
     var state: String {
-        if !external { return "Đang dùng pin" }
+        if !external { return "On battery" }
         switch flow {
-        case .charging: return "Đang sạc"
-        case .discharging: return "Đang xả pin"
-        case .idle: return full ? "Pin đầy" : "Tạm dừng sạc"
-        case .unknown: return "Đã cắm nguồn"
+        case .charging: return "Charging"
+        case .discharging: return "Discharging"
+        case .idle: return full ? "Fully charged" : "Charging paused"
+        case .unknown: return "Plugged in"
         }
     }
 }

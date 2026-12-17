@@ -52,7 +52,7 @@ final class PowerApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                                   useMaximum: settings.bool(forKey: "maximumCPU"),
                                   compact: settings.bool(forKey: "compactMenu"),
                                   showPlaceholder: showTemperature && Temperatures.chip.hasPrefix("Apple M2"))
-        let tooltip = reading.description + (heat.cpuFromHistory && showTemperature ? " (mẫu gần nhất ≤ 6 giây)" : "")
+        let tooltip = reading.description + (heat.cpuFromHistory && showTemperature ? " (reading up to 6 seconds old)" : "")
         if let button = status.button,
            button.toolTip != tooltip || lastReading?.compact != reading.compact {
             lastReading = reading
@@ -141,12 +141,35 @@ final class PowerApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 }
 
 if CommandLine.arguments.contains("--snapshot") {
-    if let battery = Battery.read(SensorReader()) {
-        print(MenuReading(battery).description, battery.state, amount(battery.batteryWatts),
-              amount(battery.inputAmps, "A", digits: 2), amount(battery.inputVolts, "V", digits: 2))
+    let reader = SensorReader()
+    if let battery = Battery.read(reader) {
+        print(MenuReading(battery).description, "·", battery.state, amount(battery.batteryWatts))
+        if battery.external {
+            print("Adapter limit", amount(battery.adapterLimit), "· Input",
+                  amount(battery.inputAmps, "A", digits: 2), "at", amount(battery.inputVolts, "V", digits: 2))
+        }
+    } else {
+        print("Battery unavailable")
     }
-    print(Temperatures.chip, SensorReader().temperatures(), Memory.read())
-    if let parts = Components.snapshot() { print(parts) }
+    let heat = reader.temperatures()
+    print(Temperatures.chip, "· Thermal status", heat.status)
+    print("CPU average", degrees(heat.cpu), "· Hottest CPU sensor", degrees(heat.cores.maximum),
+          "· P-cores", degrees(heat.cores.performance), "· E-cores", degrees(heat.cores.efficiency))
+    print("GPU", degrees(heat.gpu), "· Battery", degrees(heat.battery), "· SSD", degrees(heat.storage))
+    print("Fan 1", amount(heat.fan0, "RPM", digits: 0), "· Fan 2", amount(heat.fan1, "RPM", digits: 0))
+
+    let memory = Memory.read()
+    print("Memory in use", amount(memory.used, "GB"), "of", amount(memory.total, "GB"),
+          "· Pressure", memory.pressure?.title ?? "Unknown", "· Swap", amount(memory.swap, "GB"))
+    print("Apps", amount(memory.apps, "GB"), "· Wired", amount(memory.wired, "GB"),
+          "· Compressed", amount(memory.compressed, "GB"))
+    if let parts = Components.snapshot() {
+        print("Chip and RAM", amount(parts.chipPower, digits: 2), "· Display backlight", amount(parts.displayPower, digits: 2))
+        print("CPU", amount(parts.cpuPower, digits: 2), "· GPU", amount(parts.gpuPower, digits: 2),
+              "· RAM", amount(parts.ramPower, digits: 2), "· Neural Engine", amount(parts.anePower, digits: 2))
+    } else {
+        print("Component data unavailable")
+    }
 } else {
     let app = NSApplication.shared
     let delegate = PowerApp()

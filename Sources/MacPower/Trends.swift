@@ -2,9 +2,9 @@ import SwiftUI
 
 struct Trends: View {
     enum Kind: String {
-        case power = "Công suất (W)"
-        case heat = "Nhiệt độ"
-        case ram = "RAM đang dùng"
+        case power = "Power (W)"
+        case heat = "Temperature"
+        case ram = "Memory usage"
     }
 
     let kind: Kind
@@ -25,13 +25,13 @@ struct Trends: View {
         let colors = PowerColors(scheme: scheme)
         return switch kind {
         case .power: [
-            Series(name: "Máy", color: colors.load, key: \.load, style: .area),
-            Series(name: "Nạp", color: colors.battery(.charging), key: \.charging, style: .charging),
-            Series(name: "Xả", color: colors.battery(.discharging), key: \.discharging, style: .area),
-            Series(name: "Vào", color: .primary, key: \.input, style: .input)
+            Series(name: "Mac", color: colors.load, key: \.load, style: .area),
+            Series(name: "Charge", color: colors.battery(.charging), key: \.charging, style: .charging),
+            Series(name: "Drain", color: colors.battery(.discharging), key: \.discharging, style: .area),
+            Series(name: "Input", color: .primary, key: \.input, style: .input)
         ]
         case .heat: [
-            Series(name: "CPU TB", color: .orange, key: \.cpu),
+            Series(name: "CPU avg.", color: .orange, key: \.cpu),
             Series(name: "GPU", color: .purple, key: \.gpu)
         ]
         case .ram: [Series(name: "RAM", color: .blue, key: \.used)]
@@ -49,10 +49,10 @@ struct Trends: View {
     private func summary(_ data: ArraySlice<Sample>) -> String {
         let key: KeyPath<Sample, Double?> = kind == .power ? \.load : kind == .heat ? \.cpu : \.used
         let values = data.compactMap { $0[keyPath: key] }
-        guard let peak = values.max() else { return "Chưa có dữ liệu" }
-        let label = kind == .power ? "Máy" : kind == .heat ? "CPU" : "RAM"
-        return label + " trung bình " + amount(values.reduce(0, +) / Double(values.count), unit)
-            + "   ·   Đỉnh " + amount(peak, unit)
+        guard let peak = values.max() else { return "No data yet" }
+        let label = kind == .power ? "System" : kind == .heat ? "CPU" : "RAM"
+        return label + " average " + amount(values.reduce(0, +) / Double(values.count), unit)
+            + "   ·   Peak " + amount(peak, unit)
     }
 
     var body: some View {
@@ -77,9 +77,9 @@ struct Trends: View {
             HStack {
                 Text(kind.rawValue).fontWeight(.semibold)
                 Spacer()
-                Picker("Khoảng đo", selection: $minutes) {
+                Picker("Time range", selection: $minutes) {
                     ForEach([1, 5, 15, 60], id: \.self) { value in
-                        Text(value == 60 ? "1 giờ" : "\(value) phút").tag(value)
+                        Text(value == 60 ? "1 hour" : "\(value) min").tag(value)
                     }
                 }.labelsHidden().controlSize(.small).fixedSize()
             }
@@ -87,7 +87,7 @@ struct Trends: View {
                 chart(data, series, start, span, selected)
                     .frame(height: kind == .power ? 92 : 64)
                 HStack(spacing: 8) {
-                    Text((selected?.time ?? start).formatted(.dateTime.hour().minute().second()))
+                    Text((selected?.time ?? start).formatted(.dateTime.hour().minute().second().locale(Locale(identifier: "en_GB"))))
                     Spacer(minLength: 0)
                     ForEach(series, id: \.name) { line in
                         if kind != .power || selected == nil || selected?[keyPath: line.key] != nil {
@@ -111,12 +111,12 @@ struct Trends: View {
                             }
                         }
                     }
-                    if selected == nil { Spacer(minLength: 0); Text("Bây giờ") }
+                    if selected == nil { Spacer(minLength: 0); Text("Now") }
                 }
                 .lineLimit(1).minimumScaleFactor(0.8)
                 if kind == .ram {
                     HStack(spacing: 5) {
-                        Text("Áp lực")
+                        Text("Pressure")
                         Canvas { context, size in
                             for (sample, next) in zip(data, data.dropFirst()) {
                                 guard let pressure = sample.pressure else { continue }
@@ -128,16 +128,16 @@ struct Trends: View {
                             }
                         }.frame(height: 6).clipShape(Capsule())
                         Text((selected ?? data.last)?.pressure?.title ?? "—")
-                    }.help("Áp lực bộ nhớ theo thời gian · Xanh bình thường, cam cao, đỏ rất cao.")
+                    }.help("Memory pressure over time. Green means normal, orange means high and red means critical.")
                 }
                 Text(summary(data)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
             } else {
-                Text("Đang lấy mẫu…").foregroundStyle(.secondary).frame(height: kind == .power ? 134 : 106)
+                Text("Collecting data…").foregroundStyle(.secondary).frame(height: kind == .power ? 134 : 106)
             }
         }
         .font(.system(size: 12))
-        .help(kind == .power ? "Xanh dương là máy dùng. Độ dày vùng xanh ngọc là phần nạp pin. Cam dưới 0 W là xả pin. Nét đứt là nguồn vào." :
-                "Di chuột để xem số đo tại từng thời điểm.")
+        .help(kind == .power ? "Blue shows system load. The teal band shows charging power. Orange below zero shows battery drain. The dashed line shows input power." :
+                "Hover over the chart to see readings at a specific time.")
     }
 
     private func chart(_ data: ArraySlice<Sample>, _ series: [Series], _ start: Date,

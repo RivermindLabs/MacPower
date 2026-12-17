@@ -1,6 +1,6 @@
 # macmon for Apple Silicon
 
-Mac Power 1.6 packages the unmodified arm64 executable and [MIT license](LICENSE) from [vladkens/macmon v0.12.2](https://github.com/vladkens/macmon/releases/tag/v0.12.2). The [component reader](../../Sources/MacPower/Components.swift) decodes newline-delimited JSON from `macmon pipe`. The [build script](../../build.sh) copies both files into the app bundle.
+Mac Power packages the unmodified arm64 executable and [MIT license](LICENSE) from [vladkens/macmon v0.12.2](https://github.com/vladkens/macmon/releases/tag/v0.12.2). The [component reader](../../Sources/MacPower/Components.swift) decodes newline-delimited JSON from `macmon pipe`. The [build script](../../build.sh) copies both files into the app bundle.
 
 | File | SHA-256 |
 | --- | --- |

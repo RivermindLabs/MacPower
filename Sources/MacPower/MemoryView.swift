@@ -3,9 +3,9 @@ import SwiftUI
 extension Pressure {
     var title: String {
         switch self {
-        case .normal: "Bình thường"
-        case .warning: "Cao"
-        case .critical: "Rất cao"
+        case .normal: "Normal"
+        case .warning: "High"
+        case .critical: "Critical"
         }
     }
 
@@ -37,7 +37,7 @@ struct MemoryView: View {
                 Text(amount(memory.used, "GB")).font(.system(size: 24, weight: .semibold, design: .rounded))
                 Text("/ " + amount(memory.total, "GB", digits: 0)).foregroundStyle(.secondary)
                 Spacer()
-                Text("Đang dùng").foregroundStyle(.secondary)
+                Text("In use").foregroundStyle(.secondary)
             }
             GeometryReader { geo in
                 let scale = geo.size.width / max(1, memory.total, memory.used ?? 0)
@@ -48,22 +48,22 @@ struct MemoryView: View {
                     Color.secondary.opacity(0.18)
                 }.clipShape(Capsule())
             }.frame(height: 14).accessibilityHidden(true)
-            row("Ứng dụng", memory.apps, .blue)
-            row("Hệ thống (wired)", memory.wired, .indigo)
-            row("Đã nén", memory.compressed, .teal)
-            row("Khả dụng ước tính", memory.available, .secondary.opacity(0.4))
+            row("App memory", memory.apps, .blue)
+            row("Wired memory", memory.wired, .indigo)
+            row("Compressed", memory.compressed, .teal)
+            row("Available (estimated)", memory.available, .secondary.opacity(0.4))
             Divider()
             HStack {
-                Text("Áp lực bộ nhớ").fontWeight(.semibold)
+                Text("Memory pressure").fontWeight(.semibold)
                 Spacer()
                 Circle().fill(memory.pressure?.color ?? .secondary).frame(width: 9, height: 9)
-                Text(memory.pressure?.title ?? "Chưa rõ")
+                Text(memory.pressure?.title ?? "Unknown")
             }.accessibilityElement(children: .combine)
             HStack {
-                Text("Swap đang dùng")
+                Text("Swap used")
                 Spacer()
                 Text(amount(memory.swap, "GB"))
-            }.help("Dung lượng ổ đĩa đang được dùng làm bộ nhớ hoán đổi.")
+            }.help("Disk space currently used for swap.")
             Divider()
             Trends(kind: .ram, history: history)
         }

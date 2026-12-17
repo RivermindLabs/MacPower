@@ -1,6 +1,6 @@
 import SwiftUI
 
-private let locale = Locale(identifier: "vi_VN")
+private let locale = Locale(identifier: "en_US")
 
 func amount(_ value: Double?, _ unit: String = "W", digits: Int = 1) -> String {
     guard let value, value.isFinite else { return "—" }
@@ -41,12 +41,12 @@ struct Details: View {
             HStack(spacing: 6) {
                 Image(systemName: batterySymbol).foregroundStyle(accent).accessibilityHidden(true)
                 if let percent = battery?.percentage { Text("\(Int(percent))%") }
-                Text(battery?.state ?? "Chưa đọc được pin").foregroundStyle(secondaryText)
+                Text(battery?.state ?? "Battery unavailable").foregroundStyle(secondaryText)
                 Spacer()
                 if let limit = battery?.adapterLimit, limit > 0 {
-                    Text("Bộ sạc " + amount(limit, digits: 0))
+                    Text("Adapter limit " + amount(limit, digits: 0))
                         .foregroundStyle(secondaryText)
-                        .help("Công suất tối đa đã thỏa thuận với bộ sạc")
+                        .help("Maximum power negotiated with the adapter.")
                 }
             }
             .font(.system(size: 13, weight: .medium))
@@ -81,20 +81,20 @@ struct Details: View {
     private var breakdown: some View {
         VStack(spacing: 10) {
             HStack {
-                Label("Chip và RAM", systemImage: "cpu")
+                Label("Chip and RAM", systemImage: "cpu")
                 Spacer()
                 Text(amount(components?.chipPower, digits: 2))
             }
             .fontWeight(.semibold)
             .accessibilityElement(children: .combine)
-            .help("Các thanh bên dưới thể hiện tỷ lệ trong tổng công suất chip và RAM.")
+            .help("Each bar shows a component’s share of total chip and RAM power.")
             part("CPU", components?.cpuPower.flatMap { $0 > 0 ? $0 : nil })
             part("GPU", components?.gpuPower)
             part("RAM", components?.ramPower.flatMap { $0 > 0 ? $0 : nil })
             part("Neural Engine", components?.anePower)
             Divider()
             HStack {
-                Label("Đèn nền màn hình", systemImage: "sun.max")
+                Label("Display backlight", systemImage: "sun.max")
                 Spacer()
                 Text(amount(components?.displayPower, digits: 2))
             }
@@ -105,20 +105,20 @@ struct Details: View {
 
     private var note: String {
         if heat.cpuFromHistory && panel == .thermal {
-            return "CPU dùng mẫu gần nhất ≤ 6 giây"
+            return "CPU reading up to 6 seconds old"
         }
         switch panel {
-        case .thermal: return "Trạng thái nhiệt từ macOS"
-        case .ram: return "Phân bổ RAM ước tính"
+        case .thermal: return "Thermal status from macOS"
+        case .ram: return "Estimated memory usage"
         case .power: break
         }
-        if loading { return "Đang đo linh kiện…" }
-        return components == nil ? "Chưa có số đo linh kiện" : "Công suất linh kiện ước tính"
+        if loading { return "Measuring component power…" }
+        return components == nil ? "Component data unavailable" : "Estimated component power"
     }
 
     var body: some View {
         VStack(spacing: 11) {
-            Picker("Thông tin", selection: Binding(get: { panel }, set: select)) {
+            Picker("Monitor", selection: Binding(get: { panel }, set: select)) {
                 ForEach(Panel.allCases, id: \.self) { tab in Text(tab.rawValue).tag(tab) }
             }.pickerStyle(.segmented).labelsHidden()
             switch panel {
@@ -136,24 +136,24 @@ struct Details: View {
             Divider()
             HStack {
                 Menu {
-                    Toggle("Hiện nhiệt độ CPU", isOn: Binding(get: { !hideTemperature }, set: { hideTemperature = !$0 }))
+                    Toggle("Show CPU Temperature", isOn: Binding(get: { !hideTemperature }, set: { hideTemperature = !$0 }))
                     if !hideTemperature {
-                        Picker("Nhiệt độ trên thanh menu", selection: $maximumCPU) {
-                            Text("CPU trung bình").tag(false)
-                            Text("CPU cao nhất").tag(true)
+                        Picker("Menu Bar Temperature", selection: $maximumCPU) {
+                            Text("CPU Average").tag(false)
+                            Text("Hottest CPU Sensor").tag(true)
                         }
                     }
-                    Toggle("Thu gọn khi cắm sạc", isOn: $compact)
+                    Toggle("Compact View When Plugged In", isOn: $compact)
                 } label: {
                     Image(systemName: "gearshape")
                 }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                    .accessibilityLabel("Cài đặt thanh menu")
+                    .accessibilityLabel("Menu bar settings")
                 Text(note)
                     .font(.system(size: 12)).foregroundStyle(secondaryText)
                 Spacer()
-                Button("Thoát") { NSApp.terminate(nil) }
+                Button("Quit") { NSApp.terminate(nil) }
                     .keyboardShortcut("q")
-                    .accessibilityLabel("Thoát Mac Power")
+                    .accessibilityLabel("Quit Mac Power")
             }
         }
         .font(.system(size: 13))
@@ -166,7 +166,7 @@ struct Details: View {
 }
 
 enum Panel: String, CaseIterable {
-    case power = "Điện"
-    case thermal = "Nhiệt"
-    case ram = "RAM"
+    case power = "Power"
+    case thermal = "Thermals"
+    case ram = "Memory"
 }

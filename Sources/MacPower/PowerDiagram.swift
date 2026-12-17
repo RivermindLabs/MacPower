@@ -74,22 +74,22 @@ struct PowerDiagram: View {
     }
 
     private var source: some View {
-        node("Nguồn vào", "bolt.fill", battery.inputWatts,
+        node("Input", "bolt.fill", battery.inputWatts,
              amps: battery.inputAmps, volts: battery.inputVolts)
     }
 
     private var cell: some View {
         let title = switch route {
-        case .split: "Nạp pin"
-        case .merge: "Xả pin"
-        default: battery.flow == .discharging ? "Xả pin" : "Pin"
+        case .split: "To battery"
+        case .merge: "From battery"
+        default: battery.flow == .discharging ? "From battery" : "Battery"
         }
         return node(title, batterySymbol, battery.batteryWatts.map(abs), tint: accent,
                     amps: battery.batteryAmps, volts: battery.batteryVolts)
     }
 
     private var machine: some View {
-        node("Máy dùng", "laptopcomputer", battery.systemWatts, tint: loadColor)
+        node("System", "laptopcomputer", battery.systemWatts, tint: loadColor)
     }
 
     var body: some View {
@@ -107,7 +107,7 @@ struct PowerDiagram: View {
             }
             if route == .adapter && (battery.batteryAmps != nil || battery.batteryVolts != nil) {
                 HStack {
-                    Text("Pin")
+                    Text("Battery")
                     Spacer()
                     Text(amount(battery.batteryAmps.map(abs), "A", digits: 2))
                     Text("·")
@@ -119,7 +119,7 @@ struct PowerDiagram: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .help("Mũi tên chỉ chiều cấp điện. Nhánh dày hơn có công suất lớn hơn. Các cảm biến có thể cập nhật lệch nhịp.")
+        .help("Arrows show power flow. Thicker arrows carry more power. Sensors may update at different times.")
     }
 
     private var connectors: some View {

@@ -24,10 +24,10 @@ struct MenuReading {
     }
 
     var description: String {
-        let label = useMaximum ? "CPU cao nhất" : "CPU trung bình"
-        let usage = "Máy dùng " + amount(load) + (showCPU ? " · " + label + " " + degrees(cpu) : "")
+        let label = useMaximum ? "Hottest CPU sensor" : "CPU average"
+        let usage = "System " + amount(load) + (showCPU ? " · " + label + " " + degrees(cpu) : "")
         if !connected { return usage }
-        let source = input == nil ? "Đang đo nguồn vào" : "Nguồn vào " + amount(input)
+        let source = input == nil ? "Measuring input" : "Input " + amount(input)
         return source + " · " + usage
     }
 
@@ -39,7 +39,7 @@ struct MenuReading {
         let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .medium)
         // Reserve two integer digits so crossing 10 W won't shift other menu items.
-        let standardWidth = NSAttributedString(string: "00,0 W", attributes: [.font: font]).size().width
+        let standardWidth = NSAttributedString(string: "00.0 W", attributes: [.font: font]).size().width
         let groups = items.map { symbol, text in
             let icon = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(config)
             let label = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.black])

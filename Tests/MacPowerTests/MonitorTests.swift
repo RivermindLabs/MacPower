@@ -43,10 +43,10 @@ import Testing
     let power = try #require(Battery(["ExternalConnected": true], sensors: Sensors(inputWatts: 62, systemWatts: 20)))
     let standard = MenuReading(power, cores: CPUReadings(performance: [56.2]))
     let compact = MenuReading(power, cores: CPUReadings(performance: [56.2]), compact: true)
-    #expect(standard.description == "Nguồn vào 62,0 W · Máy dùng 20,0 W · CPU trung bình 56°C")
+    #expect(standard.description == "Input 62.0 W · System 20.0 W · CPU average 56°C")
     #expect(compact.image().size.width < standard.image().size.width)
     let battery = try #require(Battery(["ExternalConnected": false], sensors: Sensors(systemWatts: 12)))
-    #expect(MenuReading(battery, cores: CPUReadings(performance: [55]), compact: true).description == "Máy dùng 12,0 W · CPU trung bình 55°C")
+    #expect(MenuReading(battery, cores: CPUReadings(performance: [55]), compact: true).description == "System 12.0 W · CPU average 55°C")
 }
 
 @Test func sleepingCPUDoesNotInventOrProlongHistory() {
@@ -68,7 +68,7 @@ import Testing
     #expect(MenuReading(nil, cores: cores).cpu == 65)
     let hottest = MenuReading(nil, cores: cores, useMaximum: true)
     #expect(hottest.cpu == 80)
-    #expect(hottest.description.contains("CPU cao nhất 80°C"))
+    #expect(hottest.description.contains("Hottest CPU sensor 80°C"))
 }
 
 @Test func sleepingClusterDoesNotSkewMaximumOrAverage() {
@@ -78,4 +78,11 @@ import Testing
     #expect(partial.average == 58 && partial.maximum == 60)
     let unavailable = CPUReadings(performance: [0], efficiency: [.nan])
     #expect(unavailable.average == nil && unavailable.maximum == nil)
+}
+
+@Test func englishMonitorLabels() {
+    #expect(Panel.allCases.map(\.rawValue) == ["Power", "Thermals", "Memory"])
+    #expect(Temperatures(state: .nominal).status == "Normal")
+    #expect(Pressure.warning.title == "High")
+    #expect(Pressure.critical.title == "Critical")
 }

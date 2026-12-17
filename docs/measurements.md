@@ -1,6 +1,6 @@
 # How Mac Power measures MacBook power, temperature and memory
 
-[English guide](../README.md) · [Hướng dẫn tiếng Việt](../README.vi.md) · [Sensor tests](../Tests/MacPowerTests/PowerTests.swift) · [History and temperature tests](../Tests/MacPowerTests/MonitorTests.swift)
+[Mac Power overview](../README.md) · [Sensor tests](../Tests/MacPowerTests/PowerTests.swift) · [History and temperature tests](../Tests/MacPowerTests/MonitorTests.swift)
 
 Mac Power samples the Mac every two seconds. It reads AppleSMC and AppleSmartBattery for power, uses a chip-specific map for temperatures and queries macOS memory statistics. Sensor keys are undocumented and can differ across Mac models. Testing covered a MacBook Pro with Apple M2 Pro and 32 GB RAM.
 
@@ -9,8 +9,8 @@ Mac Power samples the Mac every two seconds. It reads AppleSMC and AppleSmartBat
 | Reading | Source | Interpretation |
 | --- | --- | --- |
 | Adapter limit | AppleSmartBattery adapter details | Negotiated maximum in watts |
-| Mac input | PDTR, ID0R and VD0R | Input watts, amps and volts while connected |
-| System load | PSTR | Power used by the Mac |
+| Input | PDTR, ID0R and VD0R | Input watts, amps and volts while connected |
+| System | PSTR | Power used by the Mac |
 | Battery | B0AC and B0AV | Signed battery current multiplied by battery voltage |
 | Components | [macmon v0.12.2](../Vendor/macmon/README.md) | Estimates for chip, CPU, GPU, Neural Engine, RAM and built-in display backlight |
 
@@ -26,18 +26,18 @@ The [flow diagram](../Sources/MacPower/PowerDiagram.swift) compares the two outp
 
 The [M2 sensor map](../Sources/MacPower/Sensors.swift) uses eight candidate performance-core keys and four efficiency-core keys, plus GPU, battery and NAND sensors. The [aggregator](../Sources/MacPower/Monitor.swift) accepts temperatures from 10 to 125 °C. This filter excludes recurring low readings around 4.63 and 6.70 °C seen on inactive clusters during testing.
 
-- **CPU trung bình** gives equal weight to every valid CPU sensor in a sample.
-- **CPU cao nhất** selects the highest valid reading in that sample.
-- **Đỉnh** on the temperature chart is the highest CPU average in the selected time window.
-- **Bình thường** and other thermal labels reflect the macOS thermal state.
+- **CPU average** gives equal weight to every valid CPU sensor in a sample.
+- **Hottest sensor** selects the highest valid reading in that sample.
+- **Peak** on the temperature chart is the highest CPU average in the selected time window.
+- **Normal** and other thermal labels reflect the macOS thermal state.
 
-If all CPU sensors are unavailable, the numeric display can reuse a reading for up to six seconds. The tooltip and thermal panel flag it. The chart leaves the missing sample blank. A dash means a reading is unavailable. Before extending support to other chip families, compare the [Stats sensor map](https://github.com/exelban/stats/blob/dade4d547ed59433cd486e638e407b572a0ab797/Modules/Sensors/values.swift#L451-L466) and [MacMonitor sensor notes](https://github.com/ryyansafar/MacMonitor/blob/main/SENSORS.md) with readings from the target Mac.
+If all CPU sensors are unavailable, the numeric display can reuse a reading for up to six seconds. The tooltip and Thermals tab flag it. The chart leaves the missing sample blank. A dash means a reading is unavailable. Before extending support to other chip families, compare the [Stats sensor map](https://github.com/exelban/stats/blob/dade4d547ed59433cd486e638e407b572a0ab797/Modules/Sensors/values.swift#L451-L466) and [MacMonitor sensor notes](https://github.com/ryyansafar/MacMonitor/blob/main/SENSORS.md) with readings from the target Mac.
 
 ## Memory and history
 
 [Memory](../Sources/MacPower/Monitor.swift) estimates app memory from internal pages minus purgeable pages, then adds wired and compressed memory to calculate usage. Available memory is the remainder of physical RAM, including reclaimable cache. Values use binary GB. Swap is separate. Memory pressure comes from the kernel and can stay normal even with high RAM usage.
 
-[History](../Sources/MacPower/Trends.swift) is kept in memory for up to one hour. Lines break across gaps longer than five seconds. The [app lifecycle](../Sources/MacPower/main.swift) releases the panel on close and stops component sampling when leaving the power tab.
+[History](../Sources/MacPower/Trends.swift) is kept in memory for up to one hour. Lines break across gaps longer than five seconds. The [app lifecycle](../Sources/MacPower/main.swift) releases the panel on close and stops component sampling when leaving the Power tab.
 
 ## Resource usage
 
@@ -61,4 +61,4 @@ These short observations illustrate one machine and workload. Opening a panel ca
 2. Run `pgrep -x MacPower` to find the process ID. With one copy running, use `pid=$(pgrep -x MacPower)`.
 3. Run `ps -p "$pid" -o time=` before and after a timed interval. Divide the increase in CPU seconds by elapsed seconds and multiply by 100.
 4. Read the memory footprint with `top -l 1 -pid "$pid" -stats pid,command,mem`.
-5. Check `pgrep -P "$pid" -x macmon` when switching tabs. Include the helper's CPU and memory while measuring the power tab. Repeat after closing the panel.
+5. Check `pgrep -P "$pid" -x macmon` when switching tabs. Include the helper's CPU and memory while measuring the Power tab. Repeat after closing the panel.

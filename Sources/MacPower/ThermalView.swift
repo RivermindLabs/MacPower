@@ -3,11 +3,11 @@ import SwiftUI
 extension Temperatures {
     var status: String {
         switch state {
-        case .nominal: "Bình thường"
-        case .fair: "Hơi nóng"
-        case .serious: "Nóng"
-        case .critical: "Rất nóng"
-        @unknown default: "Chưa rõ"
+        case .nominal: "Normal"
+        case .fair: "Warm"
+        case .serious: "Hot"
+        case .critical: "Critical"
+        @unknown default: "Unknown"
         }
     }
 
@@ -33,13 +33,13 @@ private struct FanView: View {
                 .foregroundStyle((rpm ?? 0) > 0 ? Color.blue : Color.secondary)
                 .frame(width: 32, height: 32)
                 .accessibilityHidden(true)
-            Text("Quạt \(index)").foregroundStyle(.secondary)
+            Text("Fan \(index)").foregroundStyle(.secondary)
             Text(amount(rpm, "RPM", digits: 0)).fontWeight(.medium)
         }
         .font(.system(size: 12))
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
-        .help("Quạt \(index) · " + amount(rpm, "vòng/phút", digits: 0))
+        .help("Fan \(index) · " + amount(rpm, "RPM", digits: 0))
     }
 }
 
@@ -59,14 +59,14 @@ struct ThermalView: View {
                     .frame(width: 130, height: 130).offset(y: 65)
                     .opacity(heat.cpu == nil ? 0 : 1)
                 VStack(spacing: 0) {
-                    Text("CPU trung bình").font(.caption).foregroundStyle(.secondary)
+                    Text("CPU average").font(.caption).foregroundStyle(.secondary)
                     Text(degrees(heat.cpu)).font(.system(size: 26, weight: .semibold, design: .rounded))
                 }
             }.frame(height: 76, alignment: .bottom)
             Text(heat.status).fontWeight(.medium)
         }
         .accessibilityElement(children: .combine)
-        .help("CPU trung bình trên thang 0–110°C. Màu và trạng thái nhiệt do macOS báo.")
+        .help("Average CPU temperature on a 0–110°C scale. The color reflects the macOS thermal state.")
     }
 
     private func row(_ name: String, _ temperature: Double?, _ color: Color) -> some View {
@@ -90,16 +90,16 @@ struct ThermalView: View {
                 FanView(index: 2, rpm: heat.fan1)
             }
             Divider()
-            row("CPU cao nhất", heat.cores.maximum, .orange)
-                .help("Cảm biến CPU nóng nhất trong cùng lần đo.")
+            row("Hottest sensor", heat.cores.maximum, .orange)
+                .help("Highest CPU sensor temperature in this sample.")
             row("P-cores", heat.cores.performance, .orange)
-                .help("Trung bình nhóm nhân hiệu năng cao.")
+                .help("Average temperature of the performance cores.")
             row("E-cores", heat.cores.efficiency, .teal)
-                .help("Trung bình nhóm nhân tiết kiệm điện.")
+                .help("Average temperature of the efficiency cores.")
             Divider()
             row("GPU", heat.gpu, .purple)
-            row("Pin", heat.battery, .mint)
-            row("SSD", heat.storage, .blue).help("Cảm biến NAND · TH0x")
+            row("Battery", heat.battery, .mint)
+            row("SSD", heat.storage, .blue).help("NAND temperature sensor · TH0x")
             Divider()
             Trends(kind: .heat, history: history)
         }

@@ -40,7 +40,7 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     #expect(reading.systemWatts == 34.5)
     #expect(reading.adapterLimit == 65)
     #expect(reading.flow == .charging)
-    #expect(MenuReading(reading).description == "Nguồn vào 62,2 W · Máy dùng 34,5 W")
+    #expect(MenuReading(reading).description == "Input 62.2 W · System 34.5 W")
     #expect(Battery(registry)?.inputWatts == nil)
     #expect(Battery(registry, sensors: Sensors(inputAmps: 2, inputVolts: 20))?.inputWatts == 40)
 }
@@ -49,7 +49,7 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     let reading = try fixture(connected: false, sensors: Sensors(inputWatts: 60))
     #expect(reading.inputAmps == nil && reading.inputVolts == nil && reading.inputWatts == nil)
     #expect(reading.batteryAmps == -2 && reading.systemWatts == 22)
-    #expect(MenuReading(reading).description == "Máy dùng 22,0 W")
+    #expect(MenuReading(reading).description == "System 22.0 W")
 }
 
 @Test func idleAndUnavailable() throws {
@@ -188,4 +188,17 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     #expect(discharge.last?.last?.edge == -11)
     #expect(discharge.last?.last?.base == 0)
     #expect(TrendStyle.input.runs(in: data, key: \.input).map(\.count) == [3, 2])
+}
+
+@Test func englishBatteryStatusAndUnits() throws {
+    let charge = try fixture(sensors: Sensors(batteryAmps: 2.5))
+    let drain = try fixture(connected: false)
+    let assist = try fixture()
+    let idle = try fixture(sensors: Sensors(batteryAmps: 0))
+    #expect(charge.state == "Charging")
+    #expect(drain.state == "On battery")
+    #expect(assist.state == "Discharging")
+    #expect(idle.state == "Charging paused")
+    #expect(amount(charge.batteryWatts) == "27.5 W")
+    #expect(amount(3.24, "A", digits: 2) == "3.24 A")
 }

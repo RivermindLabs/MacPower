@@ -1,29 +1,30 @@
-# Mac Power · MacBook charging and temperature monitor for macOS
+# Mac Power · MacBook power and temperature monitor for macOS
 
-[Tiếng Việt](README.vi.md) · [Build from source](#build-from-source) · [How measurements work](docs/measurements.md) · [MIT](LICENSE)
+[Build from source](#build-from-source) · [How measurements work](docs/measurements.md) · [FAQ](#frequently-asked-questions) · [MIT license](LICENSE)
 
-**Mac Power** shows how many watts your MacBook draws from its charger, how much the Mac uses and how much goes into the battery. The macOS menu bar updates every two seconds. Click it to check CPU temperature, fan speed and memory pressure.
+**Mac Power** is a macOS menu bar app for Apple Silicon MacBooks. See live charger wattage, system power consumption and CPU temperature every two seconds. Click the menu bar to check battery charging speed, fan RPM and memory pressure.
 
-Built with SwiftUI and AppKit for Apple Silicon. The interface is in Vietnamese. In December 2026 we tested version 1.6 on a MacBook Pro with an M2 Pro. The temperature sensor map targets the M2 family. Other chips may show missing readings.
+Mac Power uses SwiftUI and AppKit. It runs on macOS 14 or later, with sensor support tested on an M2 Pro MacBook Pro. The temperature sensor map targets the M2 family. Other chips may show missing readings.
 
 <p align="center">
-  <img src="docs/images/power.png" width="32%" alt="MacBook charging diagram with 62.1 W input, 21.5 W system load and 38.5 W battery charging power">
-  <img src="docs/images/thermal.png" width="32%" alt="CPU average and hottest sensor, P-core and E-core temperatures, GPU, fans and temperature history">
-  <img src="docs/images/ram.png" width="32%" alt="Mac memory usage split into apps, wired and compressed memory with swap and pressure history">
+  <img src="docs/images/macbook-power-flow.png" width="32%" alt="Power tab showing 62.1 W of charger input, 21.5 W of system load and 38.5 W going to the battery">
+  <img src="docs/images/cpu-temperature-and-fans.png" width="32%" alt="Thermals tab showing a 59°C CPU average, both fan speeds and CPU and GPU temperature history">
+  <img src="docs/images/mac-memory-pressure.png" width="32%" alt="Memory tab showing 16.3 GB in use, normal memory pressure and a breakdown of app, wired and compressed memory">
 </p>
 
-*Mac Power 1.7 with illustrative readings. Left to right — Điện (power), Nhiệt (temperature) and RAM (memory).*
+*Mac Power 1.8 with illustrative readings. Select a screenshot to see it at full size.*
 
-## How much power is actually charging the battery?
+## How many watts are charging my MacBook battery?
 
-Open **Điện** and read **Nạp pin**. In the example above, a 65 W adapter supplies 62.1 W to the Mac. The computer uses 21.5 W while the battery takes in 38.5 W. The app reads each value independently, so the numbers can differ slightly in total.
+Open **Power** and look at **To battery**. In the example above, a 65 W adapter supplies 62.1 W to the Mac. The system uses 21.5 W while the battery takes in 38.5 W. The sensors update independently, so the readings can differ slightly in total.
 
 | Label | What it means | Example |
 | --- | --- | ---: |
-| Bộ sạc | Negotiated adapter power limit | 65 W |
-| Nguồn vào | Live DC input at the Mac | 62.1 W |
-| Máy dùng | Power used by the system | 21.5 W |
-| Nạp pin / Xả pin | Battery charging or discharging power | 38.5 W charging |
+| Adapter limit | Maximum power negotiated with the adapter | 65 W |
+| Input | DC power entering the MacBook | 62.1 W |
+| System | Power used by the Mac | 21.5 W |
+| To battery | Power charging the battery | 38.5 W |
+| From battery | Power supplied by the battery during discharge | — |
 
 The wider arrow carries more power. In the **stacked power chart**, the dashed line shows charger input. The blue area shows system load and the thickness of the teal band above it shows battery charging power. With a steady input, a wider blue area and a narrower teal band mean more power is going to the Mac and less to the battery.
 
@@ -47,21 +48,21 @@ swift test
 open "./Mac Power.app"
 ```
 
-The build creates a locally signed app in the project folder. Look for the menu bar item. Quit the running copy with **Thoát** before opening a rebuilt version. For a single Terminal reading, run `"./Mac Power.app/Contents/MacOS/MacPower" --snapshot`.
+The build creates a locally signed app in the project folder. Look for the menu bar item. Choose **Quit** before opening a rebuilt version. For a single Terminal reading, run `"./Mac Power.app/Contents/MacOS/MacPower" --snapshot`.
 
 ## What can I monitor?
 
-- **Điện** shows input current and voltage, battery flow and estimated CPU, GPU, Neural Engine, RAM and built-in display backlight power.
-- **Nhiệt** shows the CPU average, hottest sensor, performance and efficiency core averages, GPU, battery, NAND and fan RPM where available. The status label comes from [macOS thermal state](https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.property).
-- **RAM** shows estimated app memory, wired and compressed memory, swap and [memory pressure](https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac).
+- **Power** shows input current and voltage, battery flow and estimated CPU, GPU, Neural Engine, RAM and built-in display backlight power.
+- **Thermals** shows the CPU average, hottest sensor, performance and efficiency core averages, GPU, battery, NAND and fan RPM where available. The status label comes from [macOS thermal state](https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.property).
+- **Memory** shows estimated app memory, wired and compressed memory, swap and [memory pressure](https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac).
 
-Choose 1, 5, 15 or 60 minutes and hover over the chart to inspect a sample. Use the gear menu to switch the thermometer between average and hottest CPU sensor, hide it or compact the power display.
+Choose 1, 5, 15 or 60 minutes and hover over the chart to inspect a sample. Open the gear menu to switch between **CPU Average** and **Hottest CPU Sensor**, hide the temperature or enable **Compact View When Plugged In**.
 
 ## Frequently asked questions
 
 ### Why is my MacBook discharging while plugged in?
 
-The battery can supply part of the load while the adapter is connected. When Mac Power detects current flowing out of the battery, the orange **Xả pin** arrow joins the charger input. Check the live input and system load over several samples. The [power flow rules](Sources/MacPower/PowerDiagram.swift) and [charging tests](Tests/MacPowerTests/PowerTests.swift) show how the app handles this case.
+The battery can supply part of the load while the adapter is connected. When Mac Power detects current flowing out of the battery, the orange **From battery** arrow joins the charger input. Check the live input and system load over several samples. The [power flow rules](Sources/MacPower/PowerDiagram.swift) and [charging tests](Tests/MacPowerTests/PowerTests.swift) show how the app handles this case.
 
 ### Can Mac Power measure power at the wall?
 
@@ -73,7 +74,7 @@ Mac Power averages valid CPU sensors by default. A utility that selects the hott
 
 ### Does it run a background service or save my history?
 
-Mac Power keeps up to one hour of samples in memory. Quitting clears the samples and preserves display preferences. The component helper runs only while the power tab is visible or during a Terminal snapshot. The app installs no login item and requires no administrator privileges. See the [sampling loop](Sources/MacPower/main.swift) and [component reader](Sources/MacPower/Components.swift).
+Mac Power keeps up to one hour of samples in memory. Quitting clears the samples and preserves display preferences. The component helper runs only while the Power tab is visible or during a Terminal snapshot. The app installs no login item and requires no administrator privileges. See the [sampling loop](Sources/MacPower/main.swift) and [component reader](Sources/MacPower/Components.swift).
 
 ### How much CPU and memory does it use?
 
