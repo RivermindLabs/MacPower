@@ -84,7 +84,9 @@ struct Battery {
 
         // Battery current is signed. The registry can expose negative values as unsigned words.
         let rawAmps = (data["InstantAmperage"] ?? data["Amperage"]) as? NSNumber
-        let amps = sensors.batteryAmps ?? rawAmps.map { Double($0.int64Value) / 1000 }
+        let measuredAmps = sensors.batteryAmps ?? rawAmps.map { Double($0.int64Value) / 1000 }
+        // A current reading can lag behind the disconnect flag by one sample.
+        let amps = measuredAmps.flatMap { external || $0 <= 0 ? $0 : nil }
         let volts = sensors.batteryVolts ?? value(data, "Voltage", scaledBy: 1000)
         batteryVolts = volts
         batteryAmps = amps
@@ -105,13 +107,18 @@ struct Battery {
         }
     }
 
-    enum Flow { case charging, discharging, idle, unknown }
-    var flow: Flow {
-        guard let watts = batteryWatts else { return .unknown }
-        if watts > 0.05 { return .charging }
-        if watts < -0.05 { return .discharging }
-        return .idle
+    enum Flow {
+        case charging, discharging, idle, unknown
+
+        init(watts: Double?) {
+            guard let watts, watts.isFinite else { self = .unknown; return }
+            if watts > 0.05 { self = .charging }
+            else if watts < -0.05 { self = .discharging }
+            else { self = .idle }
+        }
     }
+
+    var flow: Flow { Flow(watts: batteryWatts) }
 
     var state: String {
         if !external { return "Đang dùng pin" }

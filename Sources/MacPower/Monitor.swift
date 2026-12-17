@@ -91,6 +91,9 @@ struct Sample {
     var input: Double?
     var load: Double?
     var battery: Double?
+    // A missing value breaks the path at idle, gaps and changes of direction.
+    var charging: Double? { Battery.Flow(watts: battery) == .charging ? battery : nil }
+    var discharging: Double? { Battery.Flow(watts: battery) == .discharging ? battery : nil }
     var cores = CPUReadings()
     var cpu: Double? { cores.average }
     var gpu: Double?

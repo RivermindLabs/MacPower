@@ -12,7 +12,7 @@
   <img src="docs/images/ram.png" width="32%" alt="Biểu đồ RAM của ứng dụng, hệ thống, bộ nhớ nén và áp lực bộ nhớ">
 </p>
 
-*Ba tab Điện, Nhiệt và RAM trong Mac Power 1.6 với số liệu minh họa.*
+*Ba tab Điện, Nhiệt và RAM trong Mac Power 1.6.1 với số liệu minh họa.*
 
 ## Làm sao biết MacBook đang sạc bao nhiêu watt?
 
@@ -25,7 +25,7 @@ Nhấn vào thanh menu và chọn **Điện**. Xem **Nguồn vào** để biết
 | Máy dùng | Công suất hệ thống đang tiêu thụ | 21,5 W |
 | Nạp pin | Công suất đang đi vào pin | 38,5 W |
 
-Mũi tên càng dày thì công suất càng lớn. Màu xanh dương chỉ điện cấp cho máy, xanh lá chỉ điện nạp pin và cam chỉ điện từ pin cấp cho máy. Các cảm biến cập nhật độc lập nên tổng có thể chênh nhẹ.
+Mũi tên càng dày thì công suất càng lớn. Trên biểu đồ, **Nạp** màu xanh ngọc nằm trên 0 W và **Xả** màu cam nằm dưới 0 W. Xanh dương là công suất máy dùng, xám là nguồn vào. Khoảng thời gian trước khi bắt đầu đo được để trống. Các cảm biến cập nhật độc lập nên tổng có thể chênh nhẹ.
 
 ## Cài đặt từ mã nguồn
 

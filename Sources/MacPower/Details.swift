@@ -28,11 +28,7 @@ struct Details: View {
     }
 
     private var accent: Color {
-        switch battery?.flow {
-        case .charging: return scheme == .dark ? .mint : Color(red: 0, green: 0.41, blue: 0.30)
-        case .discharging: return scheme == .dark ? .orange : Color(red: 0.68, green: 0.29, blue: 0)
-        default: return .primary
-        }
+        PowerColors(scheme: scheme).battery(battery?.flow ?? .unknown)
     }
 
     private var batterySymbol: String {

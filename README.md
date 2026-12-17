@@ -12,7 +12,7 @@ Built with SwiftUI and AppKit for Apple Silicon. The interface is in Vietnamese.
   <img src="docs/images/ram.png" width="32%" alt="Mac memory usage split into apps, wired and compressed memory with swap and pressure history">
 </p>
 
-*Mac Power 1.6 with illustrative readings. Left to right — Điện (power), Nhiệt (temperature) and RAM (memory).*
+*Mac Power 1.6.1 with illustrative readings. Left to right — Điện (power), Nhiệt (temperature) and RAM (memory).*
 
 ## How much power is actually charging the battery?
 
@@ -25,7 +25,7 @@ Open **Điện** and read **Nạp pin**. In the example above, a 65 W adapter su
 | Máy dùng | Power used by the system | 21.5 W |
 | Nạp pin / Xả pin | Battery charging or discharging power | 38.5 W charging |
 
-The wider arrow carries more power. Blue points to the Mac, green to the battery. An orange arrow shows the battery supplying power.
+The wider arrow carries more power. On the chart, **Nạp** (teal, above 0 W) shows when the battery charges. **Xả** (orange, below 0 W) shows when it supplies power. Blue tracks system load and gray tracks charger input. Empty time before the first sample stays blank.
 
 ## How to read the menu bar
 

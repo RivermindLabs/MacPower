@@ -2,7 +2,7 @@ import SwiftUI
 
 struct Trends: View {
     enum Kind: String {
-        case power = "Công suất"
+        case power = "Công suất (W)"
         case heat = "Nhiệt độ"
         case ram = "RAM đang dùng"
     }
@@ -10,6 +10,7 @@ struct Trends: View {
     let kind: Kind
     let history: History
     @AppStorage("historyMinutes") private var minutes = 5
+    @Environment(\.colorScheme) private var scheme
     @State private var cursor: Double?
 
     private struct Line {
@@ -19,11 +20,13 @@ struct Trends: View {
     }
 
     private var lines: [Line] {
-        switch kind {
+        let colors = PowerColors(scheme: scheme)
+        return switch kind {
         case .power: [
             Line(name: "Vào", color: .secondary, key: \.input),
-            Line(name: "Máy", color: .blue, key: \.load),
-            Line(name: "Pin ±", color: .mint, key: \.battery)
+            Line(name: "Máy", color: colors.load, key: \.load),
+            Line(name: "Nạp", color: colors.battery(.charging), key: \.charging),
+            Line(name: "Xả", color: colors.battery(.discharging), key: \.discharging)
         ]
         case .heat: [Line(name: "CPU TB", color: .orange, key: \.cpu),
                      Line(name: "GPU", color: .purple, key: \.gpu)]
@@ -50,9 +53,13 @@ struct Trends: View {
 
     var body: some View {
         let data = history.recent(minutes)
-        let series = lines
+        let series = lines.filter { line in
+            kind != .power || data.contains { $0[keyPath: line.key] != nil }
+        }
         let end = data.last?.time ?? Date()
-        let span = max(2, end.timeIntervalSince(data.first?.time ?? end))
+        // Keep short charging sessions in proportion even with a partial history.
+        let duration = end.timeIntervalSince(data.first?.time ?? end)
+        let span = max(2, kind == .power ? Double(minutes) * 60 : duration)
         let start = end.addingTimeInterval(-span)
         let selected = cursor.flatMap { position -> Sample? in
             let target = start.addingTimeInterval(position * span)
@@ -73,13 +80,20 @@ struct Trends: View {
             if data.count > 1 {
                 chart(data, series, start, span, selected)
                     .frame(height: 64)
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                     Text((selected?.time ?? start).formatted(.dateTime.hour().minute().second()))
                     Spacer(minLength: 0)
                     ForEach(series, id: \.name) { line in
-                        HStack(spacing: 4) {
-                            Circle().fill(line.color).frame(width: 7, height: 7)
-                            Text(selected.map { amount($0[keyPath: line.key], unit) } ?? line.name)
+                        if kind != .power || selected == nil || selected?[keyPath: line.key] != nil {
+                            HStack(spacing: 4) {
+                                Circle().fill(line.color).frame(width: 7, height: 7)
+                                if let selected {
+                                    let label = kind == .power ? line.name + " " : ""
+                                    Text(label + amount(selected[keyPath: line.key], unit))
+                                } else {
+                                    Text(line.name)
+                                }
+                            }
                         }
                     }
                     if selected == nil { Spacer(minLength: 0); Text("Bây giờ") }
@@ -107,7 +121,7 @@ struct Trends: View {
             }
         }
         .font(.system(size: 12))
-        .help(kind == .power ? "Di chuột để xem số đo. Công suất pin dương khi nạp và âm khi xả." :
+        .help(kind == .power ? "Xanh ngọc trên 0 W là nạp pin. Cam dưới 0 W là xả pin. Rê chuột để xem từng thời điểm." :
                 "Di chuột để xem số đo tại từng thời điểm.")
     }
 
@@ -124,10 +138,24 @@ struct Trends: View {
             VStack(alignment: .trailing) {
                 Text(String(format: "%.0f", upper))
                 Spacer()
-                Text(unit)
-                Spacer()
+                if kind != .power {
+                    Text(unit)
+                    Spacer()
+                }
                 Text(String(format: "%.0f", lower))
-            }.font(.system(size: 10)).foregroundStyle(.secondary)
+            }
+            .overlay(alignment: .trailing) {
+                if kind == .power, lower < 0, upper > 0 {
+                    GeometryReader { axis in
+                        let zero = 4 + upper / (upper - lower) * (axis.size.height - 8)
+                        if zero > 13 && zero < axis.size.height - 13 {
+                            Text("0").frame(maxWidth: .infinity, alignment: .trailing)
+                                .offset(y: zero - 6)
+                        }
+                    }
+                }
+            }
+            .font(.system(size: 10)).foregroundStyle(.secondary)
             plot(data, series, start, span, selected, lower, upper)
         }
     }
@@ -149,7 +177,7 @@ struct Trends: View {
                     context.stroke(path, with: .color(.primary.opacity(opacity)), lineWidth: 1)
                 }
                 for value in Set([lower, upper, (upper + lower) / 2, 0]) where value >= lower {
-                    rule(CGPoint(x: 0, y: y(value)), CGPoint(x: size.width, y: y(value)), value == 0 ? 0.25 : 0.09)
+                    rule(CGPoint(x: 0, y: y(value)), CGPoint(x: size.width, y: y(value)), value == 0 ? 0.40 : 0.09)
                 }
                 let focus = selected ?? data.last
                 if let selected {
@@ -163,7 +191,14 @@ struct Trends: View {
                         let point = CGPoint(x: x(sample), y: y(value))
                         if let previous, sample.time.timeIntervalSince(previous) <= 5 {
                             path.addLine(to: point)
-                        } else { path.move(to: point) }
+                        } else {
+                            path.move(to: point)
+                            // A one-sample segment should remain visible after the next tick.
+                            if kind == .power {
+                                let dot = CGRect(x: point.x - 1, y: point.y - 1, width: 2, height: 2)
+                                context.fill(Path(ellipseIn: dot), with: .color(line.color))
+                            }
+                        }
                         previous = sample.time
                     }
                     context.stroke(path, with: .color(line.color), style: StrokeStyle(lineWidth: 1.8, lineJoin: .round))

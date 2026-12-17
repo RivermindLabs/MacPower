@@ -122,3 +122,35 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     sensors.systemWatts = 0
     #expect(!sensors.coversMenuAndHistory(connected: false))
 }
+
+@Test func plugInKeepsEarlierDischargeSeparate() {
+    var history = History()
+    let start = Date(timeIntervalSince1970: 0)
+    for i in 0...450 {
+        let connected = i >= 445
+        history.append(Sample(time: start.addingTimeInterval(Double(i * 2)),
+                              input: connected ? 62 : nil, load: 29.9,
+                              battery: connected ? 33.4 : -30))
+    }
+    let window = history.recent(15)
+    #expect(window.compactMap(\.charging).count == 6)
+    #expect(window.compactMap(\.discharging).count == 445)
+    #expect(window.first { $0.charging != nil }?.time == start.addingTimeInterval(890))
+    #expect(window.first?.charging == nil && window.first?.discharging == -30)
+    #expect(window.last?.charging == 33.4 && window.last?.discharging == nil)
+}
+
+@Test func batteryChartIgnoresNoiseAndMissingSamples() {
+    for watts: Double? in [nil, 0, 0.05, -0.05, .nan, .infinity] {
+        let sample = Sample(time: Date(), battery: watts)
+        #expect(sample.charging == nil && sample.discharging == nil)
+    }
+}
+
+@Test func chartHandlesDisconnectLagAndBatteryAssist() throws {
+    let stale = try fixture(connected: false, sensors: Sensors(batteryAmps: 2))
+    #expect(stale.batteryWatts == nil && stale.flow == .unknown)
+    let assist = try fixture(sensors: Sensors(inputWatts: 18, batteryAmps: -1))
+    let sample = Sample(time: Date(), input: assist.inputWatts, battery: assist.batteryWatts)
+    #expect(sample.charging == nil && sample.discharging == -11)
+}

@@ -1,4 +1,4 @@
-# How Mac Power 1.6 measures MacBook power, temperature and memory
+# How Mac Power measures MacBook power, temperature and memory
 
 [English guide](../README.md) · [Hướng dẫn tiếng Việt](../README.vi.md) · [Sensor tests](../Tests/MacPowerTests/PowerTests.swift) · [History and temperature tests](../Tests/MacPowerTests/MonitorTests.swift)
 
@@ -16,7 +16,9 @@ Mac Power samples the Mac every two seconds. It reads AppleSMC and AppleSmartBat
 
 [SensorReader](../Sources/MacPower/Sensors.swift) validates key size, format and range. [Battery](../Sources/MacPower/Battery.swift) checks the external connection flag and falls back to registry data when needed. If DC watts are unavailable, it can use voltage multiplied by current. When disconnected, the app ignores stale input readings.
 
-The battery chart shows positive values for charging and negative values for discharging. The [flow diagram](../Sources/MacPower/PowerDiagram.swift) compares the two output branches during charging and the two input branches when the adapter and battery both power the Mac. Each arrow has a minimum visible width. The chip estimate includes RAM. The backlight estimate covers only the built-in display backlight. Samples can arrive at different times.
+Since 1.6.1, each sample determines its own battery trace. Charging above 0.05 W is teal and discharging below −0.05 W is orange. Idle or missing samples break both traces. Positive current after a disconnect is discarded until the readings agree. The chart reserves the full selected time window even when recording has just started.
+
+The [flow diagram](../Sources/MacPower/PowerDiagram.swift) compares the two output branches during charging and the two input branches when the adapter and battery both power the Mac. Each arrow has a minimum visible width. The chip estimate includes RAM. The backlight estimate covers only the built-in display backlight. Samples can arrive at different times.
 
 ## Temperature
 

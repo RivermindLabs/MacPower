@@ -23,6 +23,23 @@ extension Battery {
     }
 }
 
+struct PowerColors {
+    let scheme: ColorScheme
+
+    var load: Color {
+        scheme == .dark ? Color(red: 0.30, green: 0.72, blue: 1)
+                        : Color(red: 0, green: 0.36, blue: 0.75)
+    }
+
+    func battery(_ flow: Battery.Flow) -> Color {
+        switch flow {
+        case .charging: scheme == .dark ? .mint : Color(red: 0, green: 0.41, blue: 0.30)
+        case .discharging: scheme == .dark ? .orange : Color(red: 0.68, green: 0.29, blue: 0)
+        case .idle, .unknown: .primary
+        }
+    }
+}
+
 struct PowerDiagram: View {
     let battery: Battery
     let batterySymbol: String
@@ -32,10 +49,7 @@ struct PowerDiagram: View {
     private let gap: CGFloat = 8
     private var route: Battery.PowerRoute { battery.route }
     @Environment(\.colorScheme) private var scheme
-    private var loadColor: Color {
-        scheme == .dark ? Color(red: 0.30, green: 0.72, blue: 1)
-                        : Color(red: 0, green: 0.36, blue: 0.75)
-    }
+    private var loadColor: Color { PowerColors(scheme: scheme).load }
 
     private func node(_ title: String, _ symbol: String, _ watts: Double?, tint: Color = .primary,
                       amps: Double? = nil, volts: Double? = nil) -> some View {
