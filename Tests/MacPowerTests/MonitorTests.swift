@@ -1,0 +1,81 @@
+import Foundation
+import Testing
+@testable import MacPower
+
+@Test func ignoreSleepingClusterSentinels() {
+    #expect(Temperatures.mean([4.633, 6.7, 68, 64, .nan, 190]) == 66)
+    #expect(Temperatures.mean([4.633, 6.7, 0]) == nil)
+    #expect(degrees(nil) == "—")
+}
+
+@Test func historyWindowsAndClockChanges() {
+    var history = History()
+    let start = Date(timeIntervalSince1970: 100)
+    for second in stride(from: 0, through: 4000, by: 2) {
+        history.append(Sample(time: start.addingTimeInterval(Double(second)), battery: -8))
+    }
+    #expect(history.samples.count == 1801)
+    #expect(history.recent(1).count == 31)
+    #expect(history.recent(5).count == 151)
+    #expect(history.recent(15).count == 451)
+    #expect(history.recent(60).first?.battery == -8)
+    history.append(Sample(time: start.addingTimeInterval(4000.2), battery: 7))
+    #expect(history.samples.count <= 1801)
+    #expect(history.samples.last?.battery == 7)
+    history.append(Sample(time: start.addingTimeInterval(9000)))
+    #expect(history.samples.count == 1)
+    history.append(Sample(time: start))
+    #expect(history.samples.first?.time == start && history.samples.count == 1)
+}
+
+@Test func memoryAccountingAndPressure() {
+    let memory = Memory(total: 32, apps: 15, wired: 5, compressed: 6, swap: 3, pressure: .normal)
+    #expect(memory.used == 26)
+    #expect(memory.available == 6)
+    #expect(Memory(total: 32).available == nil)
+    #expect(Pressure(rawValue: 1) == .normal)
+    #expect(Pressure(rawValue: 2) == .warning)
+    #expect(Pressure(rawValue: 4) == .critical)
+    #expect(Pressure(rawValue: 0) == nil)
+}
+
+@MainActor @Test func menuTemperatureAndCompactFallback() throws {
+    let power = try #require(Battery(["ExternalConnected": true], sensors: Sensors(inputWatts: 62, systemWatts: 20)))
+    let standard = MenuReading(power, cores: CPUReadings(performance: [56.2]))
+    let compact = MenuReading(power, cores: CPUReadings(performance: [56.2]), compact: true)
+    #expect(standard.description == "Nguồn vào 62,0 W · Máy dùng 20,0 W · CPU trung bình 56°C")
+    #expect(compact.image().size.width < standard.image().size.width)
+    let battery = try #require(Battery(["ExternalConnected": false], sensors: Sensors(systemWatts: 12)))
+    #expect(MenuReading(battery, cores: CPUReadings(performance: [55]), compact: true).description == "Máy dùng 12,0 W · CPU trung bình 55°C")
+}
+
+@Test func sleepingCPUDoesNotInventOrProlongHistory() {
+    var history = History()
+    let now = Date()
+    history.append(Sample(time: now, cores: CPUReadings(performance: [62, 60])))
+    history.append(Sample(time: now.addingTimeInterval(2)))
+    #expect(history.recentCPU(at: now.addingTimeInterval(6))?.average == 61)
+    #expect(history.samples.last?.cpu == nil)
+    #expect(history.recentCPU(at: now.addingTimeInterval(7)) == nil)
+}
+
+@Test func perSensorAverageAndMaximum() {
+    let cores = CPUReadings(performance: [70, 80, 6.7], efficiency: [45, 4.633, .nan, 199])
+    #expect(cores.performance == 75)
+    #expect(cores.efficiency == 45)
+    #expect(cores.average == 65)
+    #expect(cores.maximum == 80)
+    #expect(MenuReading(nil, cores: cores).cpu == 65)
+    let hottest = MenuReading(nil, cores: cores, useMaximum: true)
+    #expect(hottest.cpu == 80)
+    #expect(hottest.description.contains("CPU cao nhất 80°C"))
+}
+
+@Test func sleepingClusterDoesNotSkewMaximumOrAverage() {
+    let partial = CPUReadings(performance: [6.7, 4.633], efficiency: [56, 60])
+    #expect(partial.performance == nil)
+    #expect(partial.efficiency == 58)
+    #expect(partial.average == 58 && partial.maximum == 60)
+    let unavailable = CPUReadings(performance: [0], efficiency: [.nan])
+    #expect(unavailable.average == nil && unavailable.maximum == nil)
+}

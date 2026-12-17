@@ -1,0 +1,4 @@
+.build/
+.swiftpm/
+Mac Power.app/
+.DS_Store

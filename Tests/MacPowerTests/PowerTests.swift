@@ -1,0 +1,124 @@
+import Foundation
+import Testing
+@testable import MacPower
+
+private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throws -> Battery {
+    let registry: [String: Any] = [
+        "ExternalConnected": connected,
+        "CurrentCapacity": 48,
+        "MaxCapacity": 100,
+        "AdapterDetails": ["Watts": 65],
+        "InstantAmperage": NSNumber(value: UInt64(bitPattern: -2000)),
+        "Voltage": 11000,
+        "PowerTelemetryData": [
+            "SystemCurrentIn": 1584, "SystemVoltageIn": 11925,
+            "SystemPowerIn": 18902, "SystemLoad": 12574
+        ]
+    ]
+    return try #require(Battery(registry, sensors: sensors))
+}
+
+@Test func registryFallback() throws {
+    let reading = try fixture()
+    #expect(reading.inputAmps == 1.584)
+    #expect(reading.inputVolts == 11.925)
+    #expect(reading.inputWatts == 18.902)
+    #expect(reading.systemWatts == 12.574)
+    #expect(reading.flow == .discharging)
+    #expect(reading.percentage == 48)
+}
+
+@Test func connectionTransition() throws {
+    let registry: [String: Any] = [
+        "ExternalConnected": true, "AdapterDetails": ["Watts": 65],
+        "PowerTelemetryData": ["SystemVoltageIn": 0, "SystemPowerIn": 0]
+    ]
+    let live = Sensors(inputWatts: 62.18, inputAmps: 3.236, inputVolts: 19.21,
+                       systemWatts: 34.5, batteryAmps: 2.35, batteryVolts: 11.78)
+    let reading = try #require(Battery(registry, sensors: live))
+    #expect(reading.inputWatts == 62.18)
+    #expect(reading.systemWatts == 34.5)
+    #expect(reading.adapterLimit == 65)
+    #expect(reading.flow == .charging)
+    #expect(MenuReading(reading).description == "Nguồn vào 62,2 W · Máy dùng 34,5 W")
+    #expect(Battery(registry)?.inputWatts == nil)
+    #expect(Battery(registry, sensors: Sensors(inputAmps: 2, inputVolts: 20))?.inputWatts == 40)
+}
+
+@Test func unpluggedIgnoresOldInput() throws {
+    let reading = try fixture(connected: false, sensors: Sensors(inputWatts: 60))
+    #expect(reading.inputAmps == nil && reading.inputVolts == nil && reading.inputWatts == nil)
+    #expect(reading.batteryAmps == -2 && reading.systemWatts == 22)
+    #expect(MenuReading(reading).description == "Máy dùng 22,0 W")
+}
+
+@Test func idleAndUnavailable() throws {
+    let idle = try fixture(sensors: Sensors(batteryAmps: 0))
+    #expect(idle.flow == .idle)
+    #expect(Battery([:]) == nil)
+    #expect(Battery(["ExternalConnected": true])?.flow == .unknown)
+    #expect(amount(nil) == "—")
+    #expect(amount(.nan) == "—")
+}
+
+@Test func componentDecoding() throws {
+    let data = Data(#"{"cpu_power":4.5,"chip_power":9,"display_power":null,"ane_power":0}"#.utf8)
+    let sample = try #require(Components.decode(data))
+    #expect(sample.cpuPower == 4.5 && sample.chipPower == 9)
+    #expect(sample.displayPower == nil && sample.anePower == 0)
+    #expect(Components.decode(Data("invalid".utf8)) == nil)
+}
+
+@MainActor @Test func menuWidthStaysStable() throws {
+    let low = try fixture(sensors: Sensors(inputWatts: 8, systemWatts: 5))
+    let high = try fixture(sensors: Sensors(inputWatts: 62, systemWatts: 38))
+    #expect(MenuReading(low).image().size == MenuReading(high).image().size)
+    #expect(MenuReading(high).image().isTemplate)
+}
+
+@Test func chargingComparesOutputs() throws {
+    let reading = try fixture(sensors: Sensors(inputWatts: 62.1, systemWatts: 21.5,
+                                               batteryAmps: 3.67, batteryVolts: 11.6))
+    #expect(reading.route == .split)
+    let share = try #require(reading.batteryShare)
+    #expect(abs(share - 42.572 / (21.5 + 42.572)) < 0.0001)
+}
+
+@Test func extraBatteryPowerComparesInputs() throws {
+    let reading = try fixture(sensors: Sensors(inputWatts: 18, systemWatts: 26,
+                                               batteryAmps: -0.75, batteryVolts: 12))
+    #expect(reading.route == .merge)
+    let share = try #require(reading.batteryShare)
+    #expect(abs(share - 1.0 / 3) < 0.0001)
+}
+
+@Test func singleSourceAndMissingReadings() throws {
+    let unplugged = try fixture(connected: false)
+    let idle = try fixture(sensors: Sensors(batteryAmps: 0))
+    let missing = try #require(Battery(["ExternalConnected": true]))
+    let partial = try #require(Battery(["ExternalConnected": true, "Voltage": 12000,
+                                       "InstantAmperage": 2000]))
+    #expect(unplugged.route == .battery)
+    #expect(idle.route == .adapter)
+    #expect(missing.route == .adapter)
+    for reading in [unplugged, idle, missing, partial] {
+        #expect(reading.batteryShare == nil)
+    }
+}
+
+@Test func menuFallsBackToRegistryWhenLivePowerIsIncomplete() {
+    var sensors = Sensors(systemWatts: 17, batteryAmps: -1.5, batteryVolts: 11)
+    #expect(sensors.coversMenuAndHistory(connected: false))
+    #expect(!sensors.coversMenuAndHistory(connected: true))
+    sensors.inputWatts = 0
+    sensors.inputVolts = 0
+    #expect(!sensors.coversMenuAndHistory(connected: true))
+    sensors.inputWatts = 55
+    sensors.inputVolts = 19
+    #expect(sensors.coversMenuAndHistory(connected: true))
+    sensors.batteryAmps = nil
+    #expect(!sensors.coversMenuAndHistory(connected: true))
+    sensors.batteryAmps = 0
+    sensors.systemWatts = 0
+    #expect(!sensors.coversMenuAndHistory(connected: false))
+}
