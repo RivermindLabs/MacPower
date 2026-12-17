@@ -22,14 +22,7 @@ struct Details: View {
     @AppStorage("hideTemperature") private var hideTemperature = false
     @Environment(\.colorScheme) private var scheme
 
-    private var secondaryText: Color {
-        scheme == .dark ? Color(red: 0.68, green: 0.68, blue: 0.70)
-                        : Color(red: 0.38, green: 0.38, blue: 0.40)
-    }
-
-    private var accent: Color {
-        PowerColors(scheme: scheme).battery(battery?.flow ?? .unknown)
-    }
+    private var colors: MonitorColors { MonitorColors(scheme: scheme) }
 
     private var batterySymbol: String {
         let level = Int((battery?.percentage ?? 0) / 25 + 0.5) * 25
@@ -39,13 +32,13 @@ struct Details: View {
     private var powerFlow: some View {
         VStack(spacing: 12) {
             HStack(spacing: 6) {
-                Image(systemName: batterySymbol).foregroundStyle(accent).accessibilityHidden(true)
+                Image(systemName: batterySymbol).foregroundStyle(colors.battery(battery?.flow ?? .unknown)).accessibilityHidden(true)
                 if let percent = battery?.percentage { Text("\(Int(percent))%") }
-                Text(battery?.state ?? "Battery unavailable").foregroundStyle(secondaryText)
+                Text(battery?.state ?? "Battery unavailable").foregroundStyle(colors.secondaryText)
                 Spacer()
                 if let limit = battery?.adapterLimit, limit > 0 {
                     Text("Adapter limit " + amount(limit, digits: 0))
-                        .foregroundStyle(secondaryText)
+                        .foregroundStyle(colors.secondaryText)
                         .help("Maximum power negotiated with the adapter.")
                 }
             }
@@ -53,13 +46,12 @@ struct Details: View {
             .accessibilityElement(children: .combine)
 
             if let battery {
-                PowerDiagram(battery: battery, batterySymbol: batterySymbol,
-                             accent: accent, secondaryText: secondaryText)
+                PowerDiagram(battery: battery, batterySymbol: batterySymbol, colors: colors)
             }
         }
     }
 
-    private func part(_ title: String, _ watts: Double?) -> some View {
+    private func part(_ title: String, _ watts: Double?, _ color: Color) -> some View {
         let total = components?.chipPower ?? 0
         let ratio = total > 0 ? min(1, max(0, (watts ?? 0) / total)) : 0
         return HStack(spacing: 10) {
@@ -67,7 +59,7 @@ struct Details: View {
             GeometryReader { geometry in
                 Capsule().fill(.primary.opacity(0.10))
                     .overlay(alignment: .leading) {
-                        Capsule().fill(Color.blue).frame(width: geometry.size.width * ratio)
+                        Capsule().fill(color).frame(width: geometry.size.width * ratio)
                     }
             }
             .frame(height: 6)
@@ -88,10 +80,10 @@ struct Details: View {
             .fontWeight(.semibold)
             .accessibilityElement(children: .combine)
             .help("Each bar shows a component’s share of total chip and RAM power.")
-            part("CPU", components?.cpuPower.flatMap { $0 > 0 ? $0 : nil })
-            part("GPU", components?.gpuPower)
-            part("RAM", components?.ramPower.flatMap { $0 > 0 ? $0 : nil })
-            part("Neural Engine", components?.anePower)
+            part("CPU", components?.cpuPower.flatMap { $0 > 0 ? $0 : nil }, colors.cpu)
+            part("GPU", components?.gpuPower, colors.gpu)
+            part("RAM", components?.ramPower.flatMap { $0 > 0 ? $0 : nil }, colors.ram)
+            part("Neural Engine", components?.anePower, colors.secondaryText)
             Divider()
             HStack {
                 Label("Display backlight", systemImage: "sun.max")
@@ -125,13 +117,13 @@ struct Details: View {
             case .power:
                 powerFlow
                 Divider()
-                Trends(kind: .power, history: history)
+                Trends(kind: .power, history: history, colors: colors)
                 Divider()
                 breakdown
             case .thermal:
-                ThermalView(heat: heat, history: history)
+                ThermalView(heat: heat, history: history, colors: colors)
             case .ram:
-                MemoryView(memory: memory, history: history)
+                MemoryView(memory: memory, history: history, colors: colors)
             }
             Divider()
             HStack {
@@ -149,7 +141,7 @@ struct Details: View {
                 }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                     .accessibilityLabel("Menu bar settings")
                 Text(note)
-                    .font(.system(size: 12)).foregroundStyle(secondaryText)
+                    .font(.system(size: 12)).foregroundStyle(colors.secondaryText)
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }
                     .keyboardShortcut("q")

@@ -9,8 +9,8 @@ struct Trends: View {
 
     let kind: Kind
     let history: History
+    let colors: MonitorColors
     @AppStorage("historyMinutes") private var minutes = 5
-    @Environment(\.colorScheme) private var scheme
     @State private var cursor: Double?
 
     private struct Series {
@@ -22,19 +22,18 @@ struct Trends: View {
     }
 
     private var layers: [Series] {
-        let colors = PowerColors(scheme: scheme)
-        return switch kind {
+        switch kind {
         case .power: [
             Series(name: "Mac", color: colors.load, key: \.load, style: .area),
             Series(name: "Charge", color: colors.battery(.charging), key: \.charging, style: .charging),
             Series(name: "Drain", color: colors.battery(.discharging), key: \.discharging, style: .area),
-            Series(name: "Input", color: .primary, key: \.input, style: .input)
+            Series(name: "Input", color: .primary, key: \.input, style: .dashed)
         ]
         case .heat: [
-            Series(name: "CPU avg.", color: .orange, key: \.cpu),
-            Series(name: "GPU", color: .purple, key: \.gpu)
+            Series(name: "CPU avg.", color: colors.cpu, key: \.cpu),
+            Series(name: "GPU", color: colors.gpu, key: \.gpu, style: .dashed)
         ]
-        case .ram: [Series(name: "RAM", color: .blue, key: \.used)]
+        case .ram: [Series(name: "RAM", color: colors.ram, key: \.used)]
         }
     }
 
@@ -92,19 +91,22 @@ struct Trends: View {
                     ForEach(series, id: \.name) { line in
                         if kind != .power || selected == nil || selected?[keyPath: line.key] != nil {
                             HStack(spacing: 4) {
-                                if line.style == .input {
+                                if line.style == .dashed {
                                     HStack(spacing: 2) {
                                         Capsule().frame(width: 5, height: 2)
                                         Capsule().frame(width: 5, height: 2)
-                                    }
+                                    }.foregroundStyle(line.color)
+                                } else if line.style == .charging || line.key == \.discharging {
+                                    Image(systemName: line.style == .charging ? "plus" : "minus")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundStyle(line.color).accessibilityHidden(true)
                                 } else if kind == .power {
                                     RoundedRectangle(cornerRadius: 2).fill(line.color).frame(width: 9, height: 9)
                                 } else {
                                     Circle().fill(line.color).frame(width: 7, height: 7)
                                 }
                                 if let selected {
-                                    let label = kind == .power ? line.name + " " : ""
-                                    Text(label + amount(selected[keyPath: line.key], unit))
+                                    Text(line.name + " " + amount(selected[keyPath: line.key], unit))
                                 } else {
                                     Text(line.name)
                                 }
@@ -124,19 +126,19 @@ struct Trends: View {
                                 let x = sample.time.timeIntervalSince(start) / span * size.width
                                 let width = (elapsed > 5 ? 2 : elapsed) / span * size.width
                                 let rect = CGRect(x: x, y: 0, width: width + 0.5, height: size.height)
-                                context.fill(Path(rect), with: .color(pressure.color))
+                                context.fill(Path(rect), with: .color(colors.pressure(pressure)))
                             }
                         }.frame(height: 6).clipShape(Capsule())
                         Text((selected ?? data.last)?.pressure?.title ?? "—")
                     }.help("Memory pressure over time. Green means normal, orange means high and red means critical.")
                 }
-                Text(summary(data)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+                Text(summary(data)).foregroundStyle(colors.secondaryText).lineLimit(1).minimumScaleFactor(0.85)
             } else {
-                Text("Collecting data…").foregroundStyle(.secondary).frame(height: kind == .power ? 134 : 106)
+                Text("Collecting data…").foregroundStyle(colors.secondaryText).frame(height: kind == .power ? 134 : 106)
             }
         }
         .font(.system(size: 12))
-        .help(kind == .power ? "Blue shows system load. The teal band shows charging power. Orange below zero shows battery drain. The dashed line shows input power." :
+        .help(kind == .power ? "Red shows system load. The green band above it shows charging power. Orange below zero shows battery drain. The dashed line shows input power." :
                 "Hover over the chart to see readings at a specific time.")
     }
 
@@ -170,7 +172,7 @@ struct Trends: View {
                     }
                 }
             }
-            .font(.system(size: 10)).foregroundStyle(.secondary)
+            .font(.system(size: 10)).foregroundStyle(colors.secondaryText)
             plot(series, start, span, selected, data.last, lower, upper)
         }
     }
@@ -195,9 +197,9 @@ struct Trends: View {
                     rule(CGPoint(x: 0, y: y(value)), CGPoint(x: size.width, y: y(value)), value == 0 ? 0.40 : 0.09)
                 }
                 for series in traces {
-                    let input = series.style == .input
-                    let stroke = StrokeStyle(lineWidth: input ? 1.6 : 1.5, lineJoin: .round,
-                                             dash: input ? [5, 3] : [])
+                    let dashed = series.style == .dashed
+                    let stroke = StrokeStyle(lineWidth: dashed ? 1.6 : 1.5, lineJoin: .round,
+                                             dash: dashed ? [5, 3] : [])
                     for run in series.runs {
                         guard let first = run.first else { continue }
                         var path = Path()
@@ -213,7 +215,8 @@ struct Trends: View {
                                 }
                             }
                             area.closeSubpath()
-                            context.fill(area, with: .color(series.color.opacity(scheme == .dark ? 0.47 : 0.30)))
+                            let opacity = colors.areaOpacity(charging: series.style == .charging)
+                            context.fill(area, with: .color(series.color.opacity(opacity)))
                         }
                         context.stroke(path, with: .color(series.color), style: stroke)
                         if run.count == 1 {

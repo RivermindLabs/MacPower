@@ -10,30 +10,21 @@ extension Temperatures {
         @unknown default: "Unknown"
         }
     }
-
-    var tint: Color {
-        switch state {
-        case .nominal: .green
-        case .fair: .yellow
-        case .serious: .orange
-        case .critical: .red
-        @unknown default: .secondary
-        }
-    }
 }
 
 private struct FanView: View {
     let index: Int
     let rpm: Double?
+    let colors: MonitorColors
 
     var body: some View {
         VStack(spacing: 4) {
             Image(systemName: "fanblades.fill")
                 .resizable().scaledToFit()
-                .foregroundStyle((rpm ?? 0) > 0 ? Color.blue : Color.secondary)
+                .foregroundStyle((rpm ?? 0) > 0 ? colors.cooling : colors.secondaryText)
                 .frame(width: 32, height: 32)
                 .accessibilityHidden(true)
-            Text("Fan \(index)").foregroundStyle(.secondary)
+            Text("Fan \(index)").foregroundStyle(colors.secondaryText)
             Text(amount(rpm, "RPM", digits: 0)).fontWeight(.medium)
         }
         .font(.system(size: 12))
@@ -46,6 +37,7 @@ private struct FanView: View {
 struct ThermalView: View {
     let heat: Temperatures
     let history: History
+    let colors: MonitorColors
 
     private var gauge: some View {
         VStack(spacing: 6) {
@@ -55,15 +47,15 @@ struct ThermalView: View {
                 arc.stroke(.primary.opacity(0.1), style: style)
                     .frame(width: 130, height: 130).offset(y: 65)
                 Circle().trim(from: 0.5, to: 0.5 + min(1, (heat.cpu ?? 0) / 110) / 2)
-                    .stroke(heat.tint, style: style)
+                    .stroke(colors.thermal(heat.state), style: style)
                     .frame(width: 130, height: 130).offset(y: 65)
                     .opacity(heat.cpu == nil ? 0 : 1)
                 VStack(spacing: 0) {
-                    Text("CPU average").font(.caption).foregroundStyle(.secondary)
+                    Text("CPU average").font(.caption).foregroundStyle(colors.secondaryText)
                     Text(degrees(heat.cpu)).font(.system(size: 26, weight: .semibold, design: .rounded))
                 }
             }.frame(height: 76, alignment: .bottom)
-            Text(heat.status).fontWeight(.medium)
+            Text(heat.status).fontWeight(.semibold).foregroundStyle(colors.thermal(heat.state))
         }
         .accessibilityElement(children: .combine)
         .help("Average CPU temperature on a 0–110°C scale. The color reflects the macOS thermal state.")
@@ -85,23 +77,23 @@ struct ThermalView: View {
     var body: some View {
         VStack(spacing: 11) {
             HStack {
-                FanView(index: 1, rpm: heat.fan0)
+                FanView(index: 1, rpm: heat.fan0, colors: colors)
                 gauge
-                FanView(index: 2, rpm: heat.fan1)
+                FanView(index: 2, rpm: heat.fan1, colors: colors)
             }
             Divider()
-            row("Hottest sensor", heat.cores.maximum, .orange)
+            row("Hottest sensor", heat.cores.maximum, colors.cpu)
                 .help("Highest CPU sensor temperature in this sample.")
-            row("P-cores", heat.cores.performance, .orange)
+            row("P-cores", heat.cores.performance, colors.cpu)
                 .help("Average temperature of the performance cores.")
-            row("E-cores", heat.cores.efficiency, .teal)
+            row("E-cores", heat.cores.efficiency, colors.cpu)
                 .help("Average temperature of the efficiency cores.")
             Divider()
-            row("GPU", heat.gpu, .purple)
-            row("Battery", heat.battery, .mint)
-            row("SSD", heat.storage, .blue).help("NAND temperature sensor · TH0x")
+            row("GPU", heat.gpu, colors.gpu)
+            row("Battery", heat.battery, colors.secondaryText)
+            row("SSD", heat.storage, colors.secondaryText).help("NAND temperature sensor · TH0x")
             Divider()
-            Trends(kind: .heat, history: history)
+            Trends(kind: .heat, history: history, colors: colors)
         }
     }
 }

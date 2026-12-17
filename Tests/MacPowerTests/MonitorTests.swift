@@ -86,3 +86,20 @@ import Testing
     #expect(Pressure.warning.title == "High")
     #expect(Pressure.critical.title == "Critical")
 }
+
+@Test func monitorColorsKeepDirectionAndSeverityConsistent() {
+    for colors in [MonitorColors(scheme: .light), MonitorColors(scheme: .dark)] {
+        #expect(colors.battery(.charging) == colors.pressure(.normal))
+        #expect(colors.battery(.discharging) == colors.pressure(.warning))
+        #expect(colors.load != colors.battery(.charging))
+        #expect(colors.load != colors.battery(.discharging))
+        #expect(colors.battery(.idle) == colors.battery(.unknown))
+        #expect(colors.battery(.idle) != colors.battery(.charging))
+        #expect(colors.thermal(.nominal) == colors.pressure(.normal))
+        #expect(colors.thermal(.fair) != colors.thermal(.serious))
+        #expect(colors.thermal(.serious) == colors.pressure(.warning))
+        #expect(colors.thermal(.critical) == colors.pressure(.critical))
+        #expect(colors.pressure(nil) != colors.pressure(.normal))
+        #expect(colors.areaOpacity(charging: true) != colors.areaOpacity(charging: false))
+    }
+}

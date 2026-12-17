@@ -12,7 +12,7 @@ Mac Power uses SwiftUI and AppKit. It runs on macOS 14 or later, with sensor sup
   <img src="docs/images/mac-memory-pressure.png" width="32%" alt="Memory tab showing 16.3 GB in use, normal memory pressure and a breakdown of app, wired and compressed memory">
 </p>
 
-*Mac Power 1.8 with illustrative readings. Select a screenshot to see it at full size.*
+*Mac Power 1.9 with illustrative readings. Select a screenshot to see it at full size.*
 
 ## How many watts are charging my MacBook battery?
 
@@ -26,9 +26,14 @@ Open **Power** and look at **To battery**. In the example above, a 65 W adapter 
 | To battery | Power charging the battery | 38.5 W |
 | From battery | Power supplied by the battery during discharge | — |
 
-The wider arrow carries more power. In the **stacked power chart**, the dashed line shows charger input. The blue area shows system load and the thickness of the teal band above it shows battery charging power. With a steady input, a wider blue area and a narrower teal band mean more power is going to the Mac and less to the battery.
+The wider arrow carries more power. The **stacked power chart** uses the same colors as the arrows.
 
-Orange below zero shows battery discharge. Hover to read the individual values at the same instant. The chart leaves unrecorded time blank.
+- **Red (Mac)** shows power used by the system. Red here means consumption, even at low loads.
+- **Green (+ Charge)** sits above the red area. The thickness of the band shows how much power goes into the battery.
+- **Orange (− Drain)** extends below zero when the battery supplies power.
+- **The dashed line (Input)** tracks the charger reading independently.
+
+When charger input holds steady, watch how the green band narrows as the red area grows. More power is going to the Mac and less to the battery. Hover to compare the readings at the same instant. Unrecorded time stays blank.
 
 ## How to read the menu bar
 
@@ -55,6 +60,8 @@ The build creates a locally signed app in the project folder. Look for the menu 
 - **Power** shows input current and voltage, battery flow and estimated CPU, GPU, Neural Engine, RAM and built-in display backlight power.
 - **Thermals** shows the CPU average, hottest sensor, performance and efficiency core averages, GPU, battery, NAND and fan RPM where available. The status label comes from [macOS thermal state](https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.property).
 - **Memory** shows estimated app memory, wired and compressed memory, swap and [memory pressure](https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac).
+
+Blue identifies the CPU, purple the GPU and teal the RAM in the component bars and history charts. The temperature chart also uses a solid CPU line and a dashed GPU line. Thermal status and memory pressure have separate labels, with green for normal, orange for hot or high and red for critical. A warm thermal state appears in amber.
 
 Choose 1, 5, 15 or 60 minutes and hover over the chart to inspect a sample. Open the gear menu to switch between **CPU Average** and **Hottest CPU Sensor**, hide the temperature or enable **Compact View When Plugged In**.
 

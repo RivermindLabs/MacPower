@@ -23,33 +23,14 @@ extension Battery {
     }
 }
 
-struct PowerColors {
-    let scheme: ColorScheme
-
-    var load: Color {
-        scheme == .dark ? Color(red: 0.30, green: 0.72, blue: 1)
-                        : Color(red: 0, green: 0.36, blue: 0.75)
-    }
-
-    func battery(_ flow: Battery.Flow) -> Color {
-        switch flow {
-        case .charging: scheme == .dark ? .mint : Color(red: 0, green: 0.41, blue: 0.30)
-        case .discharging: scheme == .dark ? .orange : Color(red: 0.68, green: 0.29, blue: 0)
-        case .idle, .unknown: .primary
-        }
-    }
-}
-
 struct PowerDiagram: View {
     let battery: Battery
     let batterySymbol: String
-    let accent: Color
-    let secondaryText: Color
+    let colors: MonitorColors
+    private var accent: Color { colors.battery(battery.flow) }
     private let nodeHeight: CGFloat = 62
     private let gap: CGFloat = 8
     private var route: Battery.PowerRoute { battery.route }
-    @Environment(\.colorScheme) private var scheme
-    private var loadColor: Color { PowerColors(scheme: scheme).load }
 
     private func node(_ title: String, _ symbol: String, _ watts: Double?, tint: Color = .primary,
                       amps: Double? = nil, volts: Double? = nil) -> some View {
@@ -64,7 +45,7 @@ struct PowerDiagram: View {
             if amps != nil || volts != nil {
                 Text(amount(amps.map(abs), "A", digits: 2) + " · " + amount(volts, "V"))
                     .font(.system(size: 12))
-                    .foregroundStyle(secondaryText)
+                    .foregroundStyle(colors.secondaryText)
             }
         }
         .lineLimit(1)
@@ -89,7 +70,7 @@ struct PowerDiagram: View {
     }
 
     private var machine: some View {
-        node("System", "laptopcomputer", battery.systemWatts, tint: loadColor)
+        node("System", "laptopcomputer", battery.systemWatts, tint: colors.load)
     }
 
     var body: some View {
@@ -115,7 +96,7 @@ struct PowerDiagram: View {
                     Text("·")
                     Text(amount(battery.batteryWatts.map(abs)))
                 }
-                .foregroundStyle(secondaryText)
+                .foregroundStyle(colors.secondaryText)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -135,7 +116,7 @@ struct PowerDiagram: View {
                 if hasInput && hasLoad {
                     FlowArrow(from: split ? -5 : -branch, to: split ? -branch : -9,
                               width: share.map { 3 + 8 * (1 - $0) } ?? 4)
-                        .fill(loadColor)
+                        .fill(split ? colors.load : .primary)
                 }
                 if split ? hasInput : hasLoad {
                     FlowArrow(from: split ? 5 : branch, to: split ? branch : 9,
@@ -145,7 +126,7 @@ struct PowerDiagram: View {
             case .adapter, .battery:
                 if hasLoad && (route == .adapter ? hasInput : battery.flow == .discharging) {
                     FlowArrow(from: 0, to: 0, width: 6)
-                        .fill(route == .adapter ? loadColor : accent)
+                        .fill(route == .adapter ? colors.load : accent)
                 }
             }
         }

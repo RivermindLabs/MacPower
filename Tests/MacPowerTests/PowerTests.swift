@@ -165,7 +165,7 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     #expect(charge.map(\.edge) == [60, 60])
     #expect(charge.map(\.base) == [20, 35])
     #expect(data.map(\.charging) == [40, 25])
-    let input = try #require(TrendStyle.input.runs(in: data, key: \.input).first)
+    let input = try #require(TrendStyle.dashed.runs(in: data, key: \.input).first)
     #expect(input.map(\.edge) == [62, 62])
     #expect(input.allSatisfy { $0.base == nil })
 }
@@ -187,7 +187,7 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     #expect(discharge.map(\.count) == [1, 1])
     #expect(discharge.last?.last?.edge == -11)
     #expect(discharge.last?.last?.base == 0)
-    #expect(TrendStyle.input.runs(in: data, key: \.input).map(\.count) == [3, 2])
+    #expect(TrendStyle.dashed.runs(in: data, key: \.input).map(\.count) == [3, 2])
 }
 
 @Test func englishBatteryStatusAndUnits() throws {
