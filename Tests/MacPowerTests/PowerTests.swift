@@ -72,8 +72,10 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
 @MainActor @Test func menuWidthStaysStable() throws {
     let low = try fixture(sensors: Sensors(inputWatts: 8, systemWatts: 5))
     let high = try fixture(sensors: Sensors(inputWatts: 62, systemWatts: 38))
-    #expect(MenuReading(low).image().size == MenuReading(high).image().size)
-    #expect(MenuReading(high).image().isTemplate)
+    let dark = MenuReading(low).image(scheme: .dark, thermal: .nominal)
+    let light = MenuReading(high).image(scheme: .light, thermal: .serious)
+    #expect(dark.size == light.size)
+    #expect(!dark.isTemplate && !light.isTemplate)
 }
 
 @Test func chargingComparesOutputs() throws {

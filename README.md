@@ -37,9 +37,16 @@ When charger input holds steady, watch how the green band narrows as the red are
 
 ## How to read the menu bar
 
-- **Bolt** shows live input in watts when connected to power.
-- **Laptop** shows system load in watts.
-- **Thermometer** shows the average or hottest CPU sensor in °C.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-bar-dark.png">
+  <img src="docs/images/menu-bar-light.png" width="307" alt="Mac Power menu bar example with 62.1 W charger input, 21.5 W system load and 59°C CPU temperature">
+</picture>
+
+- **Bolt** shows total charger input in watts. Green means the battery is charging. Orange means the battery is helping power the Mac. The reading stays neutral when charging pauses or data is unavailable.
+- **Laptop** shows the Mac’s power consumption in red.
+- **Thermometer** shows the average or hottest CPU sensor in °C. Its color follows the macOS thermal state, from green through amber and orange to red.
+
+Hover over the menu bar item to read the battery and thermal states in words.
 
 ## Build from source
 

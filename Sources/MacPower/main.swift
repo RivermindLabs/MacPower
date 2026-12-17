@@ -14,7 +14,9 @@ final class PowerApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var history = History()
     private var heat = Temperatures()
     private var memory = Memory(total: 0)
-    private var lastReading: MenuReading?
+    private var menuAppearance: NSKeyValueObservation?
+    private var lastScheme: ColorScheme?
+    private var lastCompact: Bool?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let button = status.button else { return }
@@ -23,6 +25,10 @@ final class PowerApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         button.imagePosition = .imageOnly
         popover.behavior = .transient
         popover.delegate = self
+        // The menu bar appearance can change independently of the app, including at launch.
+        menuAppearance = button.observe(\.effectiveAppearance) { [weak self] _, _ in
+            Task { @MainActor in self?.updateMenu() }
+        }
         refresh()
         let timer = Timer(timeInterval: 2, target: self, selector: #selector(refresh), userInfo: nil, repeats: true)
         timer.tolerance = 0.2
@@ -46,17 +52,28 @@ final class PowerApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             heat.cores = recent
             heat.cpuFromHistory = true
         }
+        updateMenu()
+    }
+
+    private func updateMenu() {
         let settings = UserDefaults.standard
         let showTemperature = !settings.bool(forKey: "hideTemperature")
         let reading = MenuReading(battery, cores: showTemperature ? heat.cores : CPUReadings(),
                                   useMaximum: settings.bool(forKey: "maximumCPU"),
                                   compact: settings.bool(forKey: "compactMenu"),
                                   showPlaceholder: showTemperature && Temperatures.chip.hasPrefix("Apple M2"))
-        let tooltip = reading.description + (heat.cpuFromHistory && showTemperature ? " (reading up to 6 seconds old)" : "")
-        if let button = status.button,
-           button.toolTip != tooltip || lastReading?.compact != reading.compact {
-            lastReading = reading
-            button.image = reading.image()
+        guard let button = status.button else { return }
+        // The menu bar can use a different appearance from the popover.
+        let dark = button.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let scheme: ColorScheme = dark ? .dark : .light
+        var tooltip = reading.description
+        if heat.cpuFromHistory && showTemperature { tooltip += " (reading up to 6 seconds old)" }
+        if let battery, battery.external { tooltip += " · " + battery.state }
+        if reading.showCPU { tooltip += " · Thermal status " + heat.status }
+        if button.toolTip != tooltip || lastCompact != reading.compact || lastScheme != scheme {
+            lastCompact = reading.compact
+            lastScheme = scheme
+            button.image = reading.image(scheme: scheme, thermal: heat.state)
             button.toolTip = tooltip
             button.setAccessibilityLabel("Mac Power. " + tooltip)
         }

@@ -44,7 +44,9 @@ import Testing
     let standard = MenuReading(power, cores: CPUReadings(performance: [56.2]))
     let compact = MenuReading(power, cores: CPUReadings(performance: [56.2]), compact: true)
     #expect(standard.description == "Input 62.0 W · System 20.0 W · CPU average 56°C")
-    #expect(compact.image().size.width < standard.image().size.width)
+    let small = compact.image(scheme: .dark, thermal: .nominal)
+    let large = standard.image(scheme: .dark, thermal: .nominal)
+    #expect(small.size.width < large.size.width)
     let battery = try #require(Battery(["ExternalConnected": false], sensors: Sensors(systemWatts: 12)))
     #expect(MenuReading(battery, cores: CPUReadings(performance: [55]), compact: true).description == "System 12.0 W · CPU average 55°C")
 }

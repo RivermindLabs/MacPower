@@ -1,11 +1,11 @@
 import AppKit
+import SwiftUI
 
-// A single template keeps both symbols and numbers legible when selected
-// and allows the system to tint them for the current menu bar background.
 struct MenuReading {
     let input: Double?
     let load: Double?
     let connected: Bool
+    let flow: Battery.Flow
 
     let cpu: Double?
     let useMaximum: Bool
@@ -19,6 +19,7 @@ struct MenuReading {
         showCPU = cpu != nil || showPlaceholder
         self.compact = compact
         connected = battery?.external == true
+        flow = battery?.flow ?? .unknown
         input = battery?.inputWatts
         load = battery?.systemWatts
     }
@@ -31,18 +32,32 @@ struct MenuReading {
         return source + " · " + usage
     }
 
-    @MainActor func image() -> NSImage {
-        var items: [(String, String)] = []
-        if connected { items.append(("bolt.fill", input == nil ? "…" : amount(input))) }
-        if !compact || !connected || input == nil { items.append(("laptopcomputer", amount(load))) }
-        if showCPU { items.append(("thermometer.medium", degrees(cpu))) }
+    @MainActor func image(scheme: ColorScheme, thermal: ProcessInfo.ThermalState) -> NSImage {
+        let colors = MonitorColors(scheme: scheme)
+        let neutral: NSColor = scheme == .dark ? .white : .black
+        var items: [(String, String, NSColor)] = []
+        if connected {
+            // The number is always adapter input. Its color describes battery direction.
+            let tint = input == nil || flow == .idle || flow == .unknown ? neutral : NSColor(colors.battery(flow))
+            items.append(("bolt.fill", input == nil ? "…" : amount(input), tint))
+        }
+        if !compact || !connected || input == nil {
+            items.append(("laptopcomputer", amount(load), load == nil ? neutral : NSColor(colors.load)))
+        }
+        if showCPU {
+            let tint = cpu == nil ? neutral : NSColor(colors.thermal(thermal))
+            items.append(("thermometer.medium", degrees(cpu), tint))
+        }
         let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .medium)
         // Reserve two integer digits so crossing 10 W won't shift other menu items.
         let standardWidth = NSAttributedString(string: "00.0 W", attributes: [.font: font]).size().width
-        let groups = items.map { symbol, text in
-            let icon = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(config)
-            let label = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.black])
+        let groups = items.map { symbol, text, tint in
+            // Keep the laptop screen hollow and the thermometer outline visible.
+            let layers: [NSColor] = symbol == "laptopcomputer" ? [tint, .clear] : [tint]
+            let palette = config.applying(.init(paletteColors: layers))
+            let icon = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(palette)
+            let label = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: tint])
             let width = (icon?.size.width ?? 0) + 3 + ceil(max(symbol == "thermometer.medium" ? 31 : standardWidth, label.size().width))
             return (icon: icon, label: label, width: width)
         }
@@ -60,7 +75,7 @@ struct MenuReading {
             }
             return true
         }
-        image.isTemplate = true
+        image.isTemplate = false
         return image
     }
 }
