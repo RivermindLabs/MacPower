@@ -27,6 +27,7 @@ struct PowerDiagram: View {
     let battery: Battery
     let batterySymbol: String
     let colors: MonitorColors
+    private var loadColor: Color { colors.liveLoad(battery.systemWatts) }
     private var accent: Color { colors.battery(battery.flow) }
     private let nodeHeight: CGFloat = 62
     private let gap: CGFloat = 8
@@ -70,7 +71,8 @@ struct PowerDiagram: View {
     }
 
     private var machine: some View {
-        node("System", "laptopcomputer", battery.systemWatts, tint: colors.load)
+        node("System", "laptopcomputer", battery.systemWatts, tint: loadColor)
+            .help("System power is blue below 20 W, amber from 20 W and red from 40 W.")
     }
 
     var body: some View {
@@ -116,7 +118,7 @@ struct PowerDiagram: View {
                 if hasInput && hasLoad {
                     FlowArrow(from: split ? -5 : -branch, to: split ? -branch : -9,
                               width: share.map { 3 + 8 * (1 - $0) } ?? 4)
-                        .fill(split ? colors.load : .primary)
+                        .fill(split ? loadColor : .primary)
                 }
                 if split ? hasInput : hasLoad {
                     FlowArrow(from: split ? 5 : branch, to: split ? branch : 9,
@@ -126,7 +128,7 @@ struct PowerDiagram: View {
             case .adapter, .battery:
                 if hasLoad && (route == .adapter ? hasInput : battery.flow == .discharging) {
                     FlowArrow(from: 0, to: 0, width: 6)
-                        .fill(route == .adapter ? colors.load : accent)
+                        .fill(route == .adapter ? loadColor : accent)
                 }
             }
         }

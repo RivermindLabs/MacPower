@@ -42,7 +42,7 @@ struct MenuReading {
             items.append(("bolt.fill", input == nil ? "…" : amount(input), tint))
         }
         if !compact || !connected || input == nil {
-            items.append(("laptopcomputer", amount(load), load == nil ? neutral : NSColor(colors.load)))
+            items.append(("laptopcomputer", amount(load), NSColor(colors.liveLoad(load))))
         }
         if showCPU {
             let tint = cpu == nil ? neutral : NSColor(colors.thermal(thermal))

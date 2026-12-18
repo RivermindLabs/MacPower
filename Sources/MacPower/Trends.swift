@@ -24,7 +24,7 @@ struct Trends: View {
     private var layers: [Series] {
         switch kind {
         case .power: [
-            Series(name: "Mac", color: colors.load, key: \.load, style: .area),
+            Series(name: "Mac", color: colors.loadHistory, key: \.load, style: .area),
             Series(name: "Charge", color: colors.battery(.charging), key: \.charging, style: .charging),
             Series(name: "Drain", color: colors.battery(.discharging), key: \.discharging, style: .area),
             Series(name: "Input", color: .primary, key: \.input, style: .dashed)

@@ -21,7 +21,18 @@ struct MonitorColors {
         dark ? Color(red: 0.69, green: 0.69, blue: 0.71) : Color(red: 0.38, green: 0.38, blue: 0.40)
     }
 
-    var load: Color { red }
+    // History keeps one series color. Only live readings change with wattage.
+    var loadHistory: Color { red }
+
+    func liveLoad(_ watts: Double?) -> Color {
+        guard let watts, watts.isFinite, watts >= 0 else { return secondaryText }
+        // Match the one-decimal display so a visible 40.0 W always uses the same color.
+        let displayed = (watts * 10).rounded() / 10
+        if displayed < 20 { return blue }
+        if displayed < 40 { return amber }
+        return red
+    }
+
     func battery(_ flow: Battery.Flow) -> Color {
         switch flow {
         case .charging: green

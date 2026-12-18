@@ -12,7 +12,7 @@ Mac Power uses SwiftUI and AppKit. It runs on macOS 14 or later, with sensor sup
   <img src="docs/images/mac-memory-pressure.png" width="32%" alt="Memory tab showing 16.3 GB in use, normal memory pressure and a breakdown of app, wired and compressed memory">
 </p>
 
-*Mac Power 1.9 with illustrative readings. Select a screenshot to see it at full size.*
+*Mac Power 1.9.2 with illustrative readings. Select a screenshot to see it at full size.*
 
 ## How many watts are charging my MacBook battery?
 
@@ -26,7 +26,7 @@ Open **Power** and look at **To battery**. In the example above, a 65 W adapter 
 | To battery | Power charging the battery | 38.5 W |
 | From battery | Power supplied by the battery during discharge | — |
 
-The wider arrow carries more power. The **stacked power chart** uses the same colors as the arrows.
+The wider arrow carries more power. The live **System** reading and its arrow follow the [menu bar wattage colors](#how-to-read-the-menu-bar). The **stacked power chart** keeps a fixed color for each series so you can follow it over time.
 
 - **Red (Mac)** shows power used by the system. Red here means consumption, even at low loads.
 - **Green (+ Charge)** sits above the red area. The thickness of the band shows how much power goes into the battery.
@@ -43,7 +43,7 @@ When charger input holds steady, watch how the green band narrows as the red are
 </picture>
 
 - **Bolt** shows total charger input in watts. Green means the battery is charging. Orange means the battery is helping power the Mac. The reading stays neutral when charging pauses or data is unavailable.
-- **Laptop** shows the Mac’s power consumption in red.
+- **Laptop** shows live system power. Blue means under 20 W, amber means 20 to 39.9 W and red means 40 W or more. These are visual guides. Only the thermometer reflects the macOS thermal state.
 - **Thermometer** shows the average or hottest CPU sensor in °C. Its color follows the macOS thermal state, from green through amber and orange to red.
 
 Hover over the menu bar item to read the battery and thermal states in words.

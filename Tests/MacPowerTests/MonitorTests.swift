@@ -93,8 +93,8 @@ import Testing
     for colors in [MonitorColors(scheme: .light), MonitorColors(scheme: .dark)] {
         #expect(colors.battery(.charging) == colors.pressure(.normal))
         #expect(colors.battery(.discharging) == colors.pressure(.warning))
-        #expect(colors.load != colors.battery(.charging))
-        #expect(colors.load != colors.battery(.discharging))
+        #expect(colors.loadHistory != colors.battery(.charging))
+        #expect(colors.loadHistory != colors.battery(.discharging))
         #expect(colors.battery(.idle) == colors.battery(.unknown))
         #expect(colors.battery(.idle) != colors.battery(.charging))
         #expect(colors.thermal(.nominal) == colors.pressure(.normal))
@@ -103,5 +103,23 @@ import Testing
         #expect(colors.thermal(.critical) == colors.pressure(.critical))
         #expect(colors.pressure(nil) != colors.pressure(.normal))
         #expect(colors.areaOpacity(charging: true) != colors.areaOpacity(charging: false))
+    }
+}
+
+@Test func liveSystemColorFollowsDisplayedWatts() {
+    for colors in [MonitorColors(scheme: .light), MonitorColors(scheme: .dark)] {
+        let low = colors.liveLoad(18)
+        let medium = colors.liveLoad(20)
+        let high = colors.liveLoad(40)
+        #expect(low != medium && low != high && medium != high)
+        #expect(low != colors.loadHistory)
+        #expect(high == colors.loadHistory)
+        #expect(colors.liveLoad(19.94) == low)
+        #expect(colors.liveLoad(19.96) == medium)
+        #expect(colors.liveLoad(39.94) == medium)
+        #expect(colors.liveLoad(39.96) == high)
+        #expect(colors.liveLoad(55) == high)
+        #expect(colors.liveLoad(nil) == colors.secondaryText)
+        #expect(colors.liveLoad(.nan) == colors.secondaryText)
     }
 }
