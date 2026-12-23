@@ -13,6 +13,8 @@ struct Battery {
     let batteryAmps: Double?
     let batteryWatts: Double?
     let systemWatts: Double?
+    // Power the Mac supplies to devices on its USB-C ports. System power includes it.
+    let deviceWatts: Double?
 
     static func read(_ reader: SensorReader, details: Bool = true) -> Battery? {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
@@ -105,6 +107,11 @@ struct Battery {
         } else {
             systemWatts = nil
         }
+
+        // One entry per port that supplies power. Absent in the menu-only sample.
+        let ports = data["PowerOutDetails"] as? [[String: Any]]
+        deviceWatts = ports.map { $0.compactMap { value($0, "Watts", scaledBy: 1000) }
+            .filter { (0...240).contains($0) }.reduce(0, +) }
     }
 
     enum Flow {

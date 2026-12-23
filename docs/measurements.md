@@ -12,6 +12,7 @@ Mac Power samples the Mac every two seconds. It reads AppleSMC and AppleSmartBat
 | Input | PDTR, ID0R and VD0R | Input watts, amps and volts while connected |
 | System | PSTR | Power used by the Mac |
 | Battery | B0AC and B0AV | Signed battery current multiplied by battery voltage |
+| USB devices | AppleSmartBattery power-out details | Sum of the power supplied to devices on the USB-C ports. System already includes it |
 | Components | [macmon v0.12.2](../Vendor/macmon/README.md) | Estimates for chip, CPU, GPU, Neural Engine, RAM and built-in display backlight |
 
 [SensorReader](../Sources/MacPower/Sensors.swift) validates key size, format and range. [Battery](../Sources/MacPower/Battery.swift) checks the external connection flag and falls back to registry data when needed. If DC watts are unavailable, it can use voltage multiplied by current. When disconnected, the app ignores stale input readings.

@@ -61,6 +61,18 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     #expect(amount(.nan) == "—")
 }
 
+@Test func usbDevicePowerSumsPorts() throws {
+    #expect(try fixture().deviceWatts == nil)
+    let ports: [[String: Any]] = [
+        ["PortIndex": 1, "Watts": 14809, "Current": 2856, "AdapterVoltage": 5184],
+        ["PortIndex": 2, "Watts": 2500],
+        ["PortIndex": 3]
+    ]
+    let charging = try #require(Battery(["ExternalConnected": true, "PowerOutDetails": ports]))
+    #expect(abs(try #require(charging.deviceWatts) - 17.309) < 0.0001)
+    #expect(Battery(["ExternalConnected": false, "PowerOutDetails": [[String: Any]]()])?.deviceWatts == 0)
+}
+
 @Test func componentDecoding() throws {
     let data = Data(#"{"cpu_power":4.5,"chip_power":9,"display_power":null,"ane_power":0}"#.utf8)
     let sample = try #require(Components.decode(data))

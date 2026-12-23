@@ -165,6 +165,7 @@ if CommandLine.arguments.contains("--snapshot") {
             print("Adapter limit", amount(battery.adapterLimit), "· Input",
                   amount(battery.inputAmps, "A", digits: 2), "at", amount(battery.inputVolts, "V", digits: 2))
         }
+        if let watts = battery.deviceWatts, watts >= 0.05 { print("USB devices", amount(watts, digits: 2)) }
     } else {
         print("Battery unavailable")
     }
