@@ -77,14 +77,32 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     #expect(amount(14.8, "") == "14.8")
 }
 
-@Test func usbDevicePowerIsALineInsideSystemLoad() throws {
+@Test func usbDevicePowerIsSeparateFromSystem() throws {
+    let charging = try fixture(sensors: Sensors(inputWatts: 60, systemWatts: 55, batteryAmps: 0.4,
+                                                batteryVolts: 12.5, deviceWatts: 15))
+    #expect(charging.systemWatts == 40 && charging.deviceWatts == 15)
+    #expect(charging.sources == [.input] && charging.sinks == [.system, .devices, .battery])
+    #expect(charging.share(.devices, of: charging.sinks) == 0.25)
+    #expect(MenuReading(charging).description == "Input 60.0 W · System 40.0 W")
+    let assisted = try fixture(sensors: Sensors(inputWatts: 60, systemWatts: 65, batteryAmps: -0.4,
+                                                batteryVolts: 12.5, deviceWatts: 15))
+    #expect(assisted.sources == [.input, .battery] && assisted.sinks == [.system, .devices])
+    let unplugged = try fixture(connected: false, sensors: Sensors(deviceWatts: 10))
+    #expect(unplugged.systemWatts == 12 && unplugged.sinks == [.system, .devices])
+    #expect(try fixture(sensors: Sensors(deviceWatts: 5)).systemWatts == 7.574)
+}
+
+@Test func usbDevicePowerStacksBetweenSystemAndCharging() throws {
     let time = Date()
     let data = [
-        Sample(time: time, load: 40, devices: 15),
-        Sample(time: time.addingTimeInterval(2), load: 25)
+        Sample(time: time, load: 25, battery: 20, devices: 15),
+        Sample(time: time.addingTimeInterval(2), load: 25, battery: 20),
+        Sample(time: time.addingTimeInterval(4), battery: 20, devices: 15)
     ][...]
-    let usb = try #require(TrendStyle.line.runs(in: data, key: \.devices).first)
-    #expect(usb.map(\.edge) == [15] && usb.first?.base == nil)
+    let usb = TrendStyle.devices.runs(in: data, key: \.devices)
+    #expect(usb.count == 1 && usb.first?.map(\.edge) == [40] && usb.first?.first?.base == 25)
+    let charge = try #require(TrendStyle.charging.runs(in: data, key: \.charging).first)
+    #expect(charge.map(\.base) == [40, 25] && charge.map(\.edge) == [60, 45])
 }
 
 @Test func componentDecoding() throws {
@@ -107,16 +125,16 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
 @Test func chargingComparesOutputs() throws {
     let reading = try fixture(sensors: Sensors(inputWatts: 62.1, systemWatts: 21.5,
                                                batteryAmps: 3.67, batteryVolts: 11.6))
-    #expect(reading.route == .split)
-    let share = try #require(reading.batteryShare)
+    #expect(reading.sources == [.input] && reading.sinks == [.system, .battery])
+    let share = try #require(reading.share(.battery, of: reading.sinks))
     #expect(abs(share - 42.572 / (21.5 + 42.572)) < 0.0001)
 }
 
 @Test func extraBatteryPowerComparesInputs() throws {
     let reading = try fixture(sensors: Sensors(inputWatts: 18, systemWatts: 26,
                                                batteryAmps: -0.75, batteryVolts: 12))
-    #expect(reading.route == .merge)
-    let share = try #require(reading.batteryShare)
+    #expect(reading.sources == [.input, .battery] && reading.sinks == [.system])
+    let share = try #require(reading.share(.battery, of: reading.sources))
     #expect(abs(share - 1.0 / 3) < 0.0001)
 }
 
@@ -126,11 +144,12 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     let missing = try #require(Battery(["ExternalConnected": true]))
     let partial = try #require(Battery(["ExternalConnected": true, "Voltage": 12000,
                                        "InstantAmperage": 2000]))
-    #expect(unplugged.route == .battery)
-    #expect(idle.route == .adapter)
-    #expect(missing.route == .adapter)
+    #expect(unplugged.sources == [.battery] && unplugged.sinks == [.system])
+    #expect(idle.sources == [.input] && idle.sinks == [.system])
+    #expect(missing.sources == [.input] && missing.sinks == [.system])
     for reading in [unplugged, idle, missing, partial] {
-        #expect(reading.batteryShare == nil)
+        #expect(reading.share(.battery, of: reading.sources) == nil)
+        #expect(reading.share(.battery, of: reading.sinks) == nil)
     }
 }
 

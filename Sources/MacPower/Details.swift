@@ -85,23 +85,14 @@ struct Details: View {
             part("RAM", components?.ramPower.flatMap { $0 > 0 ? $0 : nil }, colors.ram)
             part("Neural Engine", components?.anePower, colors.secondaryText)
             Divider()
-            consumer("Display backlight", "sun.max", components?.displayPower)
-            if let watts = battery?.deviceWatts {
-                Divider()
-                consumer("USB devices", "cable.connector", watts)
-                    .help("Power supplied to devices on the USB-C ports, such as a charging phone. Included in System.")
+            HStack {
+                Label("Display backlight", systemImage: "sun.max")
+                Spacer()
+                Text(amount(components?.displayPower, digits: 2))
             }
+            .fontWeight(.medium)
+            .accessibilityElement(children: .combine)
         }
-    }
-
-    private func consumer(_ title: String, _ symbol: String, _ watts: Double?) -> some View {
-        HStack {
-            Label(title, systemImage: symbol)
-            Spacer()
-            Text(amount(watts, digits: 2))
-        }
-        .fontWeight(.medium)
-        .accessibilityElement(children: .combine)
     }
 
     private var note: String {

@@ -25,15 +25,15 @@ Open **Power** and look at **To battery**. In the example above, a 65 W adapter 
 | System | Power used by the Mac | 21.5 W |
 | To battery | Power charging the battery | 38.5 W |
 | From battery | Power supplied by the battery during discharge | — |
-| USB devices | Power the Mac supplies to a charging phone or other USB-C device. Part of System, shown under it as **incl. USB** | — |
+| USB devices | Power the Mac passes on to a charging phone or other USB-C device. Not counted in System | — |
 
 The wider arrow carries more power. The live **System** reading and its arrow follow the [menu bar wattage colors](#how-to-read-the-menu-bar). The **stacked power chart** keeps a fixed color for each series so you can follow it over time.
 
 - **Red (Mac)** shows power used by the system. Red here means consumption, even at low loads.
 - **Green (+ Charge)** sits above the red area. The thickness of the band shows how much power goes into the battery.
 - **Orange (− Drain)** extends below zero when the battery supplies power.
+- **Violet (USB)** sits between red and green while the Mac powers a charging phone or other USB-C device.
 - **The dashed line (Input)** tracks the charger reading independently.
-- **The blue line (USB)** shows power supplied to a charging phone or other USB-C device. It sits inside the red area because the system reading already includes it.
 
 When charger input holds steady, watch how the green band narrows as the red area grows. More power is going to the Mac and less to the battery. Hover to compare the readings in watts at the same instant, with the time shown below. Unrecorded time stays blank.
 

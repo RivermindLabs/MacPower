@@ -8,7 +8,7 @@ struct TrendPoint {
 }
 
 enum TrendStyle {
-    case line, dashed, area, charging
+    case line, dashed, area, devices, charging
 
     func runs(in samples: ArraySlice<Sample>, key: KeyPath<Sample, Double?>) -> [[TrendPoint]] {
         var result: [[TrendPoint]] = []
@@ -22,13 +22,13 @@ enum TrendStyle {
             switch self {
             case .line, .dashed: base = nil
             case .area: base = 0
-            case .charging:
+            case .devices, .charging:
                 // Without simultaneous system load the stack height is unknown.
                 guard let load = sample.load, load.isFinite else {
                     previous = nil
                     continue
                 }
-                base = load
+                base = self == .charging ? load + (sample.devices ?? 0) : load
             }
 
             if previous.map({ sample.time.timeIntervalSince($0) > 5 }) ?? true {

@@ -25,11 +25,10 @@ struct Trends: View {
         switch kind {
         case .power: [
             Series(name: "Mac", color: colors.loadHistory, key: \.load, style: .area),
+            Series(name: "USB", color: colors.devices, key: \.devices, style: .devices),
             Series(name: "Charge", color: colors.battery(.charging), key: \.charging, style: .charging),
             Series(name: "Drain", color: colors.battery(.discharging), key: \.discharging, style: .area),
-            Series(name: "Input", color: .primary, key: \.input, style: .dashed),
-            // Drawn inside the Mac area because system load already includes it.
-            Series(name: "USB", color: colors.devices, key: \.devices)
+            Series(name: "Input", color: .primary, key: \.input, style: .dashed)
         ]
         case .heat: [
             Series(name: "CPU avg.", color: colors.cpu, key: \.cpu),
@@ -110,8 +109,7 @@ struct Trends: View {
                                         .font(.system(size: 11, weight: .bold))
                                         .foregroundStyle(line.color).accessibilityHidden(true)
                                 } else if kind == .power {
-                                    RoundedRectangle(cornerRadius: line.style == .area ? 2 : 1).fill(line.color)
-                                        .frame(width: 9, height: line.style == .area ? 9 : 2)
+                                    RoundedRectangle(cornerRadius: 2).fill(line.color).frame(width: 9, height: 9)
                                 } else {
                                     Circle().fill(line.color).frame(width: 7, height: 7)
                                 }
@@ -149,7 +147,7 @@ struct Trends: View {
             }
         }
         .font(.system(size: 12))
-        .help(kind == .power ? "Red shows system load. The green band above it shows charging power. Orange below zero shows battery drain. The dashed line shows input power. The blue line shows power to USB devices, which is part of system load." :
+        .help(kind == .power ? "Red shows system load. The violet band above it shows power to USB devices and the green band shows charging power. Orange below zero shows battery drain. The dashed line shows input power." :
                 "Hover over the chart to see readings at a specific time.")
     }
 

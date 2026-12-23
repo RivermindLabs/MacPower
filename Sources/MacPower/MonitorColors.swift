@@ -69,7 +69,7 @@ struct MonitorColors {
     private var teal: Color {
         dark ? Color(red: 0.18, green: 0.83, blue: 0.80) : Color(red: 0, green: 0.42, blue: 0.42)
     }
-    var devices: Color { blue }
+    var devices: Color { violet }
     var cpu: Color { blue }
     var gpu: Color { violet }
     var ram: Color { teal }

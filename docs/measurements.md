@@ -10,18 +10,18 @@ Mac Power samples the Mac every two seconds. It reads AppleSMC and AppleSmartBat
 | --- | --- | --- |
 | Adapter limit | AppleSmartBattery adapter details | Negotiated maximum in watts |
 | Input | PDTR, ID0R and VD0R | Input watts, amps and volts while connected |
-| System | PSTR | Power used by the Mac |
+| System | PSTR | Power used by the Mac, after subtracting USB devices |
 | Battery | B0AC and B0AV | Signed battery current multiplied by battery voltage |
-| USB devices | D1JI to D4JI and D1JV to D4JV | Output amps multiplied by volts, summed over the USB-C ports. System already includes it |
+| USB devices | D1JI to D4JI and D1JV to D4JV | Output amps multiplied by volts, summed over the USB-C ports |
 | Components | [macmon v0.12.2](../Vendor/macmon/README.md) | Estimates for chip, CPU, GPU, Neural Engine, RAM and built-in display backlight |
 
 [SensorReader](../Sources/MacPower/Sensors.swift) validates key size, format and range. [Battery](../Sources/MacPower/Battery.swift) checks the external connection flag and falls back to registry data when needed, including the power-out details for USB devices, which can lag a minute behind. If DC watts are unavailable, it can use voltage multiplied by current. When disconnected, the app ignores stale input readings.
 
 Each sample determines its own battery trace. The chart shows charging above 0.05 W in green and discharging below −0.05 W in orange. Idle or missing samples break both traces. Positive current after a disconnect is discarded until the readings agree. The chart reserves the full selected time window even when recording has just started.
 
-The [power chart](../Sources/MacPower/Trends.swift) stacks charging power above the red system load area. For example, a 20 W load and 40 W of charging place the top edge at 60 W. The hover label still reads 40 W for charging. A 62 W charger input appears independently as a dashed line at 62 W. Power supplied to USB devices is recorded with every sample and drawn as a blue line from zero inside the system load area, which already includes it. If load is unavailable, the [stack](../Sources/MacPower/TrendSeries.swift) leaves a gap. Discharge extends downward from zero, including when a connected adapter needs help powering the Mac.
+The [power chart](../Sources/MacPower/Trends.swift) stacks USB device power and then charging power above the red system load area. For example, a 20 W load and 40 W of charging place the top edge at 60 W. The hover label still reads 40 W for charging. A 62 W charger input appears independently as a dashed line at 62 W. If load is unavailable, the [stack](../Sources/MacPower/TrendSeries.swift) leaves a gap. Discharge extends downward from zero, including when a connected adapter needs help powering the Mac.
 
-The [flow diagram](../Sources/MacPower/PowerDiagram.swift) compares the two output branches during charging and the two input branches when the adapter and battery both power the Mac. Each arrow has a minimum visible width. While a USB device draws power, the System node names that share of its reading. The chip estimate includes RAM. The backlight estimate covers only the built-in display backlight. Samples can arrive at different times.
+The [flow diagram](../Sources/MacPower/PowerDiagram.swift) compares the branches on each side: system, USB devices and charging as outputs, adapter and battery as inputs. Each arrow has a minimum visible width. When two inputs feed two outputs, the arrows meet in the middle. The chip estimate includes RAM. The backlight estimate covers only the built-in display backlight. Samples can arrive at different times.
 
 ## Temperature
 

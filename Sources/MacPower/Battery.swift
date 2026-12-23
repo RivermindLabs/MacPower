@@ -12,9 +12,9 @@ struct Battery {
     let adapterLimit: Double?
     let batteryAmps: Double?
     let batteryWatts: Double?
+    // Power used by the Mac itself, without what it passes on to USB devices.
     let systemWatts: Double?
-    // Power the Mac supplies to devices on its USB-C ports. System power includes it.
-    // Missing while no device draws power.
+    // Power the Mac supplies to devices on its USB-C ports. Missing while no device draws power.
     let deviceWatts: Double?
 
     static func read(_ reader: SensorReader, details: Bool = true) -> Battery? {
@@ -99,21 +99,25 @@ struct Battery {
             batteryWatts = nil
         }
 
-        if let load = sensors.systemWatts, load > 0 {
-            systemWatts = load
-        } else if external, let load = value(telemetry, "SystemLoad", scaledBy: 1000), load > 0 {
-            systemWatts = load
-        } else if !external, let watts = batteryWatts, watts <= 0 {
-            systemWatts = -watts
-        } else {
-            systemWatts = nil
-        }
-
         // The registry lists one entry per supplying port, but can lag a minute behind the rails.
         let ports = data["PowerOutDetails"] as? [[String: Any]] ?? []
         let supplied = sensors.deviceWatts ?? ports.compactMap { value($0, "Watts", scaledBy: 1000) }
             .filter { (0...240).contains($0) }.reduce(0, +)
-        deviceWatts = supplied >= 0.05 ? supplied : nil
+        let devices = supplied >= 0.05 ? supplied : nil
+        deviceWatts = devices
+
+        let load: Double?
+        if let total = sensors.systemWatts, total > 0 {
+            load = total
+        } else if external, let total = value(telemetry, "SystemLoad", scaledBy: 1000), total > 0 {
+            load = total
+        } else if !external, let watts = batteryWatts, watts <= 0 {
+            load = -watts
+        } else {
+            load = nil
+        }
+        // Every load reading counts the USB output, which the same sensor pass measures.
+        systemWatts = load.map { max(0, $0 - (devices ?? 0)) }
     }
 
     enum Flow {
