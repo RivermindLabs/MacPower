@@ -14,6 +14,7 @@ struct Battery {
     let batteryWatts: Double?
     let systemWatts: Double?
     // Power the Mac supplies to devices on its USB-C ports. System power includes it.
+    // Missing while no device draws power.
     let deviceWatts: Double?
 
     static func read(_ reader: SensorReader, details: Bool = true) -> Battery? {
@@ -22,13 +23,16 @@ struct Battery {
         defer { IOObjectRelease(service) }
 
         let sensors = reader.sample()
-        // The menu and history only need the live rails and connection flag.
+        func property(_ key: String) -> Any? {
+            IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
+        }
+        // The menu and history only need the live rails, connection flag and USB output.
         // Keep the full registry fallback if any rail is missing.
-        if !details,
-           let connected = IORegistryEntryCreateCFProperty(service, "ExternalConnected" as CFString,
-                                                           kCFAllocatorDefault, 0)?.takeRetainedValue() as? Bool,
+        if !details, let connected = property("ExternalConnected") as? Bool,
            sensors.coversMenuAndHistory(connected: connected) {
-            return Battery(["ExternalConnected": connected], sensors: sensors)
+            var data: [String: Any] = ["ExternalConnected": connected]
+            data["PowerOutDetails"] = property("PowerOutDetails")
+            return Battery(data, sensors: sensors)
         }
 
         var properties: Unmanaged<CFMutableDictionary>?
@@ -108,10 +112,11 @@ struct Battery {
             systemWatts = nil
         }
 
-        // One entry per port that supplies power. Absent in the menu-only sample.
-        let ports = data["PowerOutDetails"] as? [[String: Any]]
-        deviceWatts = ports.map { $0.compactMap { value($0, "Watts", scaledBy: 1000) }
-            .filter { (0...240).contains($0) }.reduce(0, +) }
+        // One entry per port that supplies power.
+        let ports = data["PowerOutDetails"] as? [[String: Any]] ?? []
+        let supplied = ports.compactMap { value($0, "Watts", scaledBy: 1000) }
+            .filter { (0...240).contains($0) }.reduce(0, +)
+        deviceWatts = supplied >= 0.05 ? supplied : nil
     }
 
     enum Flow {

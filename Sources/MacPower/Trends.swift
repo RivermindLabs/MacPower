@@ -27,7 +27,9 @@ struct Trends: View {
             Series(name: "Mac", color: colors.loadHistory, key: \.load, style: .area),
             Series(name: "Charge", color: colors.battery(.charging), key: \.charging, style: .charging),
             Series(name: "Drain", color: colors.battery(.discharging), key: \.discharging, style: .area),
-            Series(name: "Input", color: .primary, key: \.input, style: .dashed)
+            Series(name: "Input", color: .primary, key: \.input, style: .dashed),
+            // Drawn inside the Mac area because system load already includes it.
+            Series(name: "USB", color: colors.devices, key: \.devices)
         ]
         case .heat: [
             Series(name: "CPU avg.", color: colors.cpu, key: \.cpu),
@@ -43,6 +45,10 @@ struct Trends: View {
         case .heat: "°C"
         case .ram: "GB"
         }
+    }
+
+    private func clock(_ time: Date) -> String {
+        time.formatted(.dateTime.hour().minute().second().locale(Locale(identifier: "en_GB")))
     }
 
     private func summary(_ data: ArraySlice<Sample>) -> String {
@@ -85,9 +91,12 @@ struct Trends: View {
             if data.count > 1 {
                 chart(data, series, start, span, selected)
                     .frame(height: kind == .power ? 92 : 64)
+                // A hovered sample needs the whole row for its readings. Its time replaces the summary.
                 HStack(spacing: 8) {
-                    Text((selected?.time ?? start).formatted(.dateTime.hour().minute().second().locale(Locale(identifier: "en_GB"))))
-                    Spacer(minLength: 0)
+                    if selected == nil {
+                        Text(clock(start))
+                        Spacer(minLength: 0)
+                    }
                     ForEach(series, id: \.name) { line in
                         if kind != .power || selected == nil || selected?[keyPath: line.key] != nil {
                             HStack(spacing: 4) {
@@ -101,12 +110,14 @@ struct Trends: View {
                                         .font(.system(size: 11, weight: .bold))
                                         .foregroundStyle(line.color).accessibilityHidden(true)
                                 } else if kind == .power {
-                                    RoundedRectangle(cornerRadius: 2).fill(line.color).frame(width: 9, height: 9)
+                                    RoundedRectangle(cornerRadius: line.style == .area ? 2 : 1).fill(line.color)
+                                        .frame(width: 9, height: line.style == .area ? 9 : 2)
                                 } else {
                                     Circle().fill(line.color).frame(width: 7, height: 7)
                                 }
                                 if let selected {
-                                    Text(line.name + " " + amount(selected[keyPath: line.key], unit))
+                                    // The power title carries the unit.
+                                    Text(line.name + " " + amount(selected[keyPath: line.key], kind == .power ? "" : unit))
                                 } else {
                                     Text(line.name)
                                 }
@@ -132,13 +143,13 @@ struct Trends: View {
                         Text((selected ?? data.last)?.pressure?.title ?? "—")
                     }.help("Memory pressure over time. Green means normal, orange means high and red means critical.")
                 }
-                Text(summary(data)).foregroundStyle(colors.secondaryText).lineLimit(1).minimumScaleFactor(0.85)
+                Text(selected.map { clock($0.time) } ?? summary(data)).foregroundStyle(colors.secondaryText).lineLimit(1).minimumScaleFactor(0.85)
             } else {
                 Text("Collecting data…").foregroundStyle(colors.secondaryText).frame(height: kind == .power ? 134 : 106)
             }
         }
         .font(.system(size: 12))
-        .help(kind == .power ? "Red shows system load. The green band above it shows charging power. Orange below zero shows battery drain. The dashed line shows input power." :
+        .help(kind == .power ? "Red shows system load. The green band above it shows charging power. Orange below zero shows battery drain. The dashed line shows input power. The blue line shows power to USB devices, which is part of system load." :
                 "Hover over the chart to see readings at a specific time.")
     }
 

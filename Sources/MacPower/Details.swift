@@ -4,7 +4,7 @@ private let locale = Locale(identifier: "en_US")
 
 func amount(_ value: Double?, _ unit: String = "W", digits: Int = 1) -> String {
     guard let value, value.isFinite else { return "—" }
-    return String(format: "%.*f", locale: locale, digits, value) + " " + unit
+    return String(format: "%.*f", locale: locale, digits, value) + (unit.isEmpty ? "" : " " + unit)
 }
 
 struct Details: View {
@@ -86,7 +86,7 @@ struct Details: View {
             part("Neural Engine", components?.anePower, colors.secondaryText)
             Divider()
             consumer("Display backlight", "sun.max", components?.displayPower)
-            if let watts = battery?.deviceWatts, watts >= 0.05 {
+            if let watts = battery?.deviceWatts {
                 Divider()
                 consumer("USB devices", "cable.connector", watts)
                     .help("Power supplied to devices on the USB-C ports, such as a charging phone. Included in System.")

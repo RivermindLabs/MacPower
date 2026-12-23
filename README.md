@@ -33,8 +33,9 @@ The wider arrow carries more power. The live **System** reading and its arrow fo
 - **Green (+ Charge)** sits above the red area. The thickness of the band shows how much power goes into the battery.
 - **Orange (− Drain)** extends below zero when the battery supplies power.
 - **The dashed line (Input)** tracks the charger reading independently.
+- **The blue line (USB)** shows power supplied to a charging phone or other USB-C device. It sits inside the red area because the system reading already includes it.
 
-When charger input holds steady, watch how the green band narrows as the red area grows. More power is going to the Mac and less to the battery. Hover to compare the readings at the same instant. Unrecorded time stays blank.
+When charger input holds steady, watch how the green band narrows as the red area grows. More power is going to the Mac and less to the battery. Hover to compare the readings in watts at the same instant, with the time shown below. Unrecorded time stays blank.
 
 ## How to read the menu bar
 

@@ -46,7 +46,7 @@ final class PowerApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         memory = Memory.read()
         let now = Date()
         history.append(Sample(time: now, input: battery?.inputWatts, load: battery?.systemWatts,
-                              battery: battery?.batteryWatts, cores: heat.cores, gpu: heat.gpu,
+                              battery: battery?.batteryWatts, devices: battery?.deviceWatts, cores: heat.cores, gpu: heat.gpu,
                               used: memory.used, pressure: memory.pressure))
         if heat.cpu == nil, let recent = history.recentCPU(at: now) {
             heat.cores = recent
@@ -165,7 +165,7 @@ if CommandLine.arguments.contains("--snapshot") {
             print("Adapter limit", amount(battery.adapterLimit), "· Input",
                   amount(battery.inputAmps, "A", digits: 2), "at", amount(battery.inputVolts, "V", digits: 2))
         }
-        if let watts = battery.deviceWatts, watts >= 0.05 { print("USB devices", amount(watts, digits: 2)) }
+        if let watts = battery.deviceWatts { print("USB devices", amount(watts, digits: 2)) }
     } else {
         print("Battery unavailable")
     }

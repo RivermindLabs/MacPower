@@ -70,7 +70,18 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     ]
     let charging = try #require(Battery(["ExternalConnected": true, "PowerOutDetails": ports]))
     #expect(abs(try #require(charging.deviceWatts) - 17.309) < 0.0001)
-    #expect(Battery(["ExternalConnected": false, "PowerOutDetails": [[String: Any]]()])?.deviceWatts == 0)
+    #expect(Battery(["ExternalConnected": false, "PowerOutDetails": [["Watts": 20]]])?.deviceWatts == nil)
+    #expect(amount(14.8, "") == "14.8")
+}
+
+@Test func usbDevicePowerIsALineInsideSystemLoad() throws {
+    let time = Date()
+    let data = [
+        Sample(time: time, load: 40, devices: 15),
+        Sample(time: time.addingTimeInterval(2), load: 25)
+    ][...]
+    let usb = try #require(TrendStyle.line.runs(in: data, key: \.devices).first)
+    #expect(usb.map(\.edge) == [15] && usb.first?.base == nil)
 }
 
 @Test func componentDecoding() throws {
