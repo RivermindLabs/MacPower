@@ -25,7 +25,7 @@ Open **Power** and look at **To battery**. In the example above, a 65 W adapter 
 | System | Power used by the Mac | 21.5 W |
 | To battery | Power charging the battery | 38.5 W |
 | From battery | Power supplied by the battery during discharge | — |
-| USB devices | Power the Mac supplies to a charging phone or other USB-C device. Part of System | — |
+| USB devices | Power the Mac supplies to a charging phone or other USB-C device. Part of System, shown under it as **incl. USB** | — |
 
 The wider arrow carries more power. The live **System** reading and its arrow follow the [menu bar wattage colors](#how-to-read-the-menu-bar). The **stacked power chart** keeps a fixed color for each series so you can follow it over time.
 

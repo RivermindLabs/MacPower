@@ -34,7 +34,7 @@ struct PowerDiagram: View {
     private var route: Battery.PowerRoute { battery.route }
 
     private func node(_ title: String, _ symbol: String, _ watts: Double?, tint: Color = .primary,
-                      amps: Double? = nil, volts: Double? = nil) -> some View {
+                      detail: String? = nil) -> some View {
         VStack(spacing: 2) {
             HStack(spacing: 5) {
                 Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
@@ -43,8 +43,8 @@ struct PowerDiagram: View {
             Text(amount(watts))
                 .font(.system(size: 21, weight: .semibold, design: .rounded))
                 .foregroundStyle(tint)
-            if amps != nil || volts != nil {
-                Text(amount(amps.map(abs), "A", digits: 2) + " · " + amount(volts, "V"))
+            if let detail {
+                Text(detail)
                     .font(.system(size: 12))
                     .foregroundStyle(colors.secondaryText)
             }
@@ -55,9 +55,13 @@ struct PowerDiagram: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func rail(_ amps: Double?, _ volts: Double?) -> String? {
+        guard amps != nil || volts != nil else { return nil }
+        return amount(amps.map(abs), "A", digits: 2) + " · " + amount(volts, "V")
+    }
+
     private var source: some View {
-        node("Input", "bolt.fill", battery.inputWatts,
-             amps: battery.inputAmps, volts: battery.inputVolts)
+        node("Input", "bolt.fill", battery.inputWatts, detail: rail(battery.inputAmps, battery.inputVolts))
     }
 
     private var cell: some View {
@@ -67,11 +71,12 @@ struct PowerDiagram: View {
         default: battery.flow == .discharging ? "From battery" : "Battery"
         }
         return node(title, batterySymbol, battery.batteryWatts.map(abs), tint: accent,
-                    amps: battery.batteryAmps, volts: battery.batteryVolts)
+                    detail: rail(battery.batteryAmps, battery.batteryVolts))
     }
 
     private var machine: some View {
-        node("System", "laptopcomputer", battery.systemWatts, tint: loadColor)
+        node("System", "laptopcomputer", battery.systemWatts, tint: loadColor,
+             detail: battery.deviceWatts.map { "incl. USB " + amount($0) })
             .help("System power is blue below 20 W, amber from 20 W and red from 40 W.")
     }
 

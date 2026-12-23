@@ -21,7 +21,7 @@ Each sample determines its own battery trace. The chart shows charging above 0.0
 
 The [power chart](../Sources/MacPower/Trends.swift) stacks charging power above the red system load area. For example, a 20 W load and 40 W of charging place the top edge at 60 W. The hover label still reads 40 W for charging. A 62 W charger input appears independently as a dashed line at 62 W. Power supplied to USB devices is recorded with every sample and drawn as a blue line from zero inside the system load area, which already includes it. If load is unavailable, the [stack](../Sources/MacPower/TrendSeries.swift) leaves a gap. Discharge extends downward from zero, including when a connected adapter needs help powering the Mac.
 
-The [flow diagram](../Sources/MacPower/PowerDiagram.swift) compares the two output branches during charging and the two input branches when the adapter and battery both power the Mac. Each arrow has a minimum visible width. The chip estimate includes RAM. The backlight estimate covers only the built-in display backlight. Samples can arrive at different times.
+The [flow diagram](../Sources/MacPower/PowerDiagram.swift) compares the two output branches during charging and the two input branches when the adapter and battery both power the Mac. Each arrow has a minimum visible width. While a USB device draws power, the System node names that share of its reading. The chip estimate includes RAM. The backlight estimate covers only the built-in display backlight. Samples can arrive at different times.
 
 ## Temperature
 
