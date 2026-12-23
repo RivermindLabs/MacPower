@@ -23,16 +23,13 @@ struct Battery {
         defer { IOObjectRelease(service) }
 
         let sensors = reader.sample()
-        func property(_ key: String) -> Any? {
-            IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
-        }
-        // The menu and history only need the live rails, connection flag and USB output.
+        // The menu and history only need the live rails and connection flag.
         // Keep the full registry fallback if any rail is missing.
-        if !details, let connected = property("ExternalConnected") as? Bool,
+        if !details,
+           let connected = IORegistryEntryCreateCFProperty(service, "ExternalConnected" as CFString,
+                                                           kCFAllocatorDefault, 0)?.takeRetainedValue() as? Bool,
            sensors.coversMenuAndHistory(connected: connected) {
-            var data: [String: Any] = ["ExternalConnected": connected]
-            data["PowerOutDetails"] = property("PowerOutDetails")
-            return Battery(data, sensors: sensors)
+            return Battery(["ExternalConnected": connected], sensors: sensors)
         }
 
         var properties: Unmanaged<CFMutableDictionary>?
@@ -112,9 +109,9 @@ struct Battery {
             systemWatts = nil
         }
 
-        // One entry per port that supplies power.
+        // The registry lists one entry per supplying port, but can lag a minute behind the rails.
         let ports = data["PowerOutDetails"] as? [[String: Any]] ?? []
-        let supplied = ports.compactMap { value($0, "Watts", scaledBy: 1000) }
+        let supplied = sensors.deviceWatts ?? ports.compactMap { value($0, "Watts", scaledBy: 1000) }
             .filter { (0...240).contains($0) }.reduce(0, +)
         deviceWatts = supplied >= 0.05 ? supplied : nil
     }

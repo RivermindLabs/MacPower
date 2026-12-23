@@ -71,6 +71,9 @@ private func fixture(connected: Bool = true, sensors: Sensors = Sensors()) throw
     let charging = try #require(Battery(["ExternalConnected": true, "PowerOutDetails": ports]))
     #expect(abs(try #require(charging.deviceWatts) - 17.309) < 0.0001)
     #expect(Battery(["ExternalConnected": false, "PowerOutDetails": [["Watts": 20]]])?.deviceWatts == nil)
+    let live = Battery(["ExternalConnected": true, "PowerOutDetails": ports], sensors: Sensors(deviceWatts: 15))
+    #expect(live?.deviceWatts == 15)
+    #expect(Battery(["ExternalConnected": true], sensors: Sensors(deviceWatts: 0))?.deviceWatts == nil)
     #expect(amount(14.8, "") == "14.8")
 }
 

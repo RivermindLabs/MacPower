@@ -24,6 +24,7 @@ struct Sensors {
     var systemWatts: Double?
     var batteryAmps: Double?
     var batteryVolts: Double?
+    var deviceWatts: Double?
 
     func coversMenuAndHistory(connected: Bool) -> Bool {
         guard (systemWatts ?? 0) > 0, batteryAmps != nil, batteryVolts != nil else { return false }
@@ -101,6 +102,12 @@ final class SensorReader {
         if let raw = read("B0AV", type: "ui16", size: 2), (1000...30000).contains(raw) {
             values.batteryVolts = Double(raw) / 1000
         }
+        // Output rail of each USB-C port. A port that takes power in reads zero.
+        let ports = (1...4).compactMap { port -> Double? in
+            guard let amps = number("D\(port)JI", maximum: 10) else { return nil }
+            return amps > 0 ? number("D\(port)JV", maximum: 50).map { amps * $0 } : 0
+        }
+        if !ports.isEmpty { values.deviceWatts = ports.reduce(0, +) }
         return values
     }
 }
